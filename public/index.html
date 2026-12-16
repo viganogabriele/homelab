@@ -82,6 +82,7 @@
     <nav class="nav" id="nav"></nav>
     <button type="button" class="icon-btn" id="btn-theme"></button>
   </div>
+  <span class="scroll-progress" id="progress" aria-hidden="true"></span>
 </header>
 
 <main id="main">
@@ -89,19 +90,26 @@
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="wrap hero-grid">
       <div class="hero-copy" id="hero-copy"></div>
-      <div class="orbit" id="orbit" role="img"></div>
+      <div class="orbit-col">
+        <div class="orbit" id="orbit" role="img"></div>
+      </div>
     </div>
   </section>
 
   <section class="section map-section" id="map" aria-labelledby="map-h">
     <div class="wrap">
-      <header class="sec-head reveal" id="map-head"></header>
+      <div class="map-intro">
+        <header class="sec-head reveal" id="map-head"></header>
+        <ol class="guide reveal" id="guide"></ol>
+      </div>
+    </div>
+    <div class="wrap wrap-wide">
       <div class="picker reveal">
         <div class="picker-h">
           <h3 id="pick-h"></h3>
           <p id="pick-p"></p>
         </div>
-        <ul class="chips" id="chips"></ul>
+        <div class="pick-body" id="chips"></div>
       </div>
       <div class="stage reveal" id="map-stage">
         <div class="caption">
@@ -114,8 +122,8 @@
           <div class="tip" id="tip" role="tooltip"></div>
         </div>
         <p class="map-hint" id="map-hint"></p>
-        <div class="steps" id="steps"></div>
         <div class="legend" id="legend"></div>
+        <div class="steps" id="steps"></div>
       </div>
       <p class="vh" id="map-live" aria-live="polite"></p>
     </div>
