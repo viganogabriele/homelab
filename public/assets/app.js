@@ -62,7 +62,25 @@ const DATA = {
           "br": true
         }
       ],
-      "lede": "A home for files, photos and home automation, built with self-hosted tools. Explore the roles behind the services and how they depend on each other.",
+      "lede": "A home for files, photos and home automation, built with self-hosted tools. Pick a service on the interactive map and watch its path light up, hop by hop, together with everything it depends on.",
+      "stats": [
+        {
+          "count": "nodes",
+          "label": "components mapped"
+        },
+        {
+          "count": "services",
+          "label": "paths to explore"
+        },
+        {
+          "count": "hosts",
+          "label": "home servers"
+        },
+        {
+          "value": "0",
+          "label": "trackers or cookies"
+        }
+      ],
       "ctaPrimary": {
         "href": "#map",
         "label": "Explore the map"
@@ -73,6 +91,8 @@ const DATA = {
       },
       "orbit": {
         "label": "Illustration: the home at the centre, its services around it, and remote devices on an outer ring.",
+        "innerLabel": "At home",
+        "outerLabel": "Away and cloud",
         "center": {
           "icon": "home",
           "label": "Home"
@@ -131,7 +151,22 @@ const DATA = {
     "mapHead": {
       "eyebrow": "Interactive map",
       "title": "Explore the connections",
-      "lede": "Choose a destination to follow its role in the system and the components it depends on. This is a simplified public diagram; deployment routes and access controls are omitted."
+      "lede": "Choose a destination to follow its role in the system and the components it depends on. This is a simplified public diagram; deployment routes and access controls are omitted.",
+      "guideLabel": "How to read the map",
+      "guide": [
+        {
+          "title": "Pick a destination",
+          "text": "Choose what you want to reach, such as the photo library or the file shares."
+        },
+        {
+          "title": "Follow the numbers",
+          "text": "The path lights up hop by hop. Numbers on the map match the steps below it."
+        },
+        {
+          "title": "Open any box",
+          "text": "Select a component to read its role and see which paths rely on it."
+        }
+      ]
     },
     "principles": {
       "eyebrow": "Design principles",
@@ -274,6 +309,7 @@ const DATA = {
     "footer": {
       "owner": "homelab.vigab.cc",
       "note": "No cookies, trackers or analytics. A simplified public diagram with generic names.",
+      "top": "Back to top",
       "copyright": "© {year} "
     }
   },
@@ -281,6 +317,24 @@ const DATA = {
     "pickTitle": "Choose what you want to reach",
     "pickHint": "The map lights up the path and what it depends on.",
     "pickLabel": "Destinations",
+    "pickGroups": [
+      {
+        "label": "Reach home",
+        "items": ["vpn", "mesh", "vps"]
+      },
+      {
+        "label": "Use an app",
+        "items": ["cloud", "photos", "shares", "smart"]
+      },
+      {
+        "label": "Behind the scenes",
+        "items": ["backup", "certs", "ddns"]
+      }
+    ],
+    "countSteps": "{n} steps",
+    "countDeps": ["1 dependency", "{n} dependencies"],
+    "stepsTry": "Try one:",
+    "suggest": ["photos", "shares", "backup"],
     "overviewChip": "Overview",
     "overviewTitle": "The whole homelab",
     "overviewDesc": "Explore the roles behind the services. Lines show conceptual relationships, not published endpoints or deployment routes. Choose a destination or select a box for details.",
@@ -867,10 +921,6 @@ const DATA = {
             670,
             74
           ]
-        ],
-        "label": [
-          649,
-          74
         ]
       },
       {
@@ -1720,6 +1770,15 @@ const DATA = {
     el("span", null, a1, H.ctaPrimary.label);
     icon("down", a1);
     el("a", { "class": "btn btn-ghost", href: H.ctaSecondary.href }, cta, H.ctaSecondary.label);
+    if (H.stats) {
+      var counts = { nodes: Object.keys(N).length, services: M.services.length, hosts: Object.keys(HOSTS).length };
+      var dl = el("dl", { "class": "hero-stats" }, box);
+      H.stats.forEach(function (st) {
+        var row = el("div", null, dl);
+        el("dt", null, row, st.label);
+        el("dd", null, row, st.count ? String(counts[st.count]) : st.value);
+      });
+    }
 
     var O = H.orbit, art = $("#orbit");
     art.setAttribute("aria-label", O.label);
@@ -1743,6 +1802,26 @@ const DATA = {
     el("span", null, core, O.center.label);
     var list = el("ul", { "class": "vh" }, art);
     O.inner.concat(O.outer).forEach(function (it) { el("li", null, list, it.label); });
+    if (O.innerLabel) {
+      var key = el("div", { "class": "orb-key", "aria-hidden": "true" }, art.parentNode);
+      el("span", { "class": "ok-in" }, key, O.innerLabel);
+      el("span", { "class": "ok-out" }, key, O.outerLabel);
+    }
+  }
+
+  function renderMapIntro() {
+    var D = P.mapHead;
+    secHead($("#map-head"), D, "map-h");
+    var ol = $("#guide");
+    if (!D.guide) { ol.hidden = true; return; }
+    ol.setAttribute("aria-label", D.guideLabel);
+    D.guide.forEach(function (g, i) {
+      var li = el("li", { "class": "guide-it" }, ol);
+      el("span", { "class": "guide-n", "aria-hidden": "true" }, li, String(i + 1));
+      var tx = el("div", null, li);
+      el("b", null, tx, g.title);
+      el("p", null, tx, g.text);
+    });
   }
 
   function renderPrinciples() {
@@ -1785,13 +1864,21 @@ const DATA = {
     el("span", null, line, P.footer.copyright.replace("{year}", new Date().getFullYear()));
     el("a", { href: "https://" + DATA.site.home + "/" }, line, P.footer.owner);
     el("p", { "class": "foot-note" }, f, P.footer.note);
+    if (P.footer.top) {
+      var top = el("a", { "class": "foot-top", href: "#top" }, f);
+      el("span", null, top, P.footer.top);
+      icon("down", top);
+    }
   }
 
   /* Header state is shared by restored scroll positions and user scrolling. */
   function setupHeaderScroll() {
     var header = $(".site-header"), scheduled = false;
+    var bar = $("#progress");
     function syncHeader() {
       header.classList.toggle("is-scrolled", window.scrollY > 8);
+      var max = doc.documentElement.scrollHeight - window.innerHeight;
+      if (bar) bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0).toFixed(4) + ")";
       scheduled = false;
     }
     function scheduleHeader() {
@@ -1801,6 +1888,7 @@ const DATA = {
     }
     window.addEventListener("scroll", scheduleHeader, { passive: true });
     window.addEventListener("pageshow", scheduleHeader);
+    window.addEventListener("resize", scheduleHeader);
     syncHeader();
   }
 
@@ -2117,11 +2205,28 @@ const DATA = {
     });
     return { segs: built, end: t };
   }
+  var tagBoxes = [];
+  /* a host's tag sits just before the host's own name, so it reads "depends on · hosting  Hypervisor" */
+  function groupTagAt(id) {
+    var n = N[id], t = nodeEl[id] && nodeEl[id].querySelector(".glabel");
+    if (t && n.label && n.label[2] === "end") {
+      try { var b = t.getBBox(); if (b.width) return [b.x - 10, n.label[1] - 4]; } catch (e) { /* not rendered */ }
+    }
+    return [n.x + n.w - 14, n.y + 24];
+  }
   function depTag(x, y, rel, alignEnd) {
     var g = sv("g", { "class": "dtag" }, L.tags);
     var k = U.depTag, txt = k + (rel ? " · " + rel : "");
     var w = txt.length * 6.2 + 20;
     if (alignEnd) x -= w / 2;
+    /* slide sideways until the tag no longer covers another tag */
+    for (var tries = 0; tries < 8; tries++) {
+      var hit = null;
+      tagBoxes.forEach(function (b) { if (!hit && Math.abs(b.x - x) < (b.w + w) / 2 + 6 && Math.abs(b.y - y) < 24) hit = b; });
+      if (!hit) break;
+      x = alignEnd ? hit.x - (hit.w + w) / 2 - 8 : hit.x + (hit.w + w) / 2 + 8;
+    }
+    tagBoxes.push({ x: x, y: y, w: w });
     sv("rect", { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 11 }, g);
     var t = sv("text", { x: x, y: y + 4, "text-anchor": "middle" }, g);
     var a = sv("tspan", { "class": "k" }, t); a.textContent = k;
@@ -2134,7 +2239,20 @@ const DATA = {
     if (!n || n.kind === "lan") return;
     sv("rect", { "class": "ripple" + (bad ? " bad" : ""), x: n.x - 4, y: n.y - 4, width: n.w + 8, height: n.h + 8, rx: n.kind === "node" ? 17 : 22 }, L.tags);
   }
+  /* numbered badge on the map, matching the numbered step under it */
+  function stepBadge(id, n, last, delay) {
+    var d = N[id], x, y;
+    if (!d) return;
+    if (d.kind === "router") { x = M.router.label[0] - 164; y = d.y + d.h / 2; }
+    else if (d.kind === "lan") { var bl = nm(BUS.id); x = BUS.label[0] - (bl.length * 6.6 + 18) / 2 - 16; y = BUS.label[1]; }
+    else { x = d.x + 2; y = d.y + 2; }
+    var g = sv("g", { "class": "snum" + (last ? " last" : "") }, L.tags);
+    sv("circle", { cx: x, cy: y, r: 11 }, g);
+    sv("text", { x: x, y: y + 4, "text-anchor": "middle" }, g).textContent = String(n);
+    if (!RM && !S.paused && !keyboardAction && g.animate) g.animate([{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: delay, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)", fill: "backwards" });
+  }
   function clearOverlays() {
+    tagBoxes = [];
     ["dep", "trace", "tags", "packets"].forEach(function (k) { L[k].textContent = ""; });
     tracks = [];
     Object.keys(nodeEl).forEach(function (id) { nodeEl[id].classList.remove("on", "dep", "what", "pinned"); });
@@ -2169,6 +2287,7 @@ const DATA = {
           allSegs = allSegs.concat(tr.segs);
           delay = tr.end + 80;
         });
+        if (routes.length === 1) x.nodes.forEach(function (id, i) { stepBadge(id, i + 1, i === x.nodes.length - 1, startDelay + i * 140); });
         tracks.push({ segs: allSegs, total: allSegs.reduce(function (a, b) { return a + b.len; }, 0), offset: startDelay / 1000, planned: r.state === "planned" });
         if (S.route === "all") delay = 120 + tracks.length * 140;
         routeNeeds(s, r).forEach(function (nd) {
@@ -2179,7 +2298,7 @@ const DATA = {
             sv("path", { "class": "dline", d: pathD(E[eid].pts) }, L.dep);
           });
           var rel = nd.host ? U.hostRel : TX.needs[nd.rel];
-          var at = nd.at || (n.kind === "group" ? [n.x + n.w - 14, n.y + 24] : (n.y < 140 ? [n.x + n.w / 2, n.y + n.h + 13] : [n.x + n.w / 2, n.y - 13]));
+          var at = nd.at || (n.kind === "group" ? groupTagAt(nd.node) : (n.y < 140 ? [n.x + n.w / 2, n.y + n.h + 13] : [n.x + n.w / 2, n.y - 13]));
           if (!nd.host) ripple(nd.node, false);
           depTag(at[0], at[1], rel, !nd.at && n.kind === "group");
         });
@@ -2400,6 +2519,15 @@ const DATA = {
     kick.appendChild(doc.createTextNode(U.kService));
     el("h3", { "class": "cap-title" }, c, tx.name);
     el("p", { "class": "cap-desc" }, c, tx.desc);
+    var rs = currentRoutes(), seenN = {}, nSteps = 0, nDeps = 0;
+    rs.forEach(function (r) {
+      nSteps = Math.max(nSteps, expandRoute(r).nodes.length);
+      routeNeeds(s, r).forEach(function (n) { if (!seenN[n.node]) { seenN[n.node] = true; nDeps++; } });
+    });
+    var meta = el("p", { "class": "cap-meta" }, c);
+    if (rs.length === 1) el("span", { "class": "cm-steps" }, meta, U.countSteps.replace("{n}", nSteps));
+    if (nDeps) el("span", { "class": "cm-deps" }, meta, (nDeps === 1 ? U.countDeps[0] : U.countDeps[1]).replace("{n}", nDeps));
+    if (!meta.firstChild) meta.remove();
     if (s.routes.length > 1) {
       tabs.setAttribute("role", "group");
       tabs.setAttribute("aria-label", U.routes);
@@ -2420,10 +2548,11 @@ const DATA = {
   }
 
   /* readable step-by-step version of the path, under the map */
-  function stepCard(parent, id, extra, dep) {
-    var li = el("li", { "class": "sc" + (dep ? " sc-dep" : "") }, parent);
+  function stepCard(parent, id, extra, dep, num, last) {
+    var li = el("li", { "class": "sc" + (dep ? " sc-dep" : "") + (last ? " sc-last" : "") }, parent);
     var n = N[id];
     var b = el("button", { type: "button", "class": "sc-btn", "data-pin": id }, li);
+    if (num) el("span", { "class": "sc-n", "aria-hidden": "true" }, b, String(num));
     var ic = el("span", { "class": "sc-ic", style: "--c:" + tv(n.tone || "lan") }, b);
     icon(n.icon || "net", ic);
     var tx = el("span", { "class": "sc-tx" }, b);
@@ -2442,7 +2571,16 @@ const DATA = {
     box.textContent = "";
     var head = el("div", { "class": "steps-head" }, box);
     el("h3", { "class": "steps-title" }, head, U.stepsTitle);
-    if (!S.svc) { el("p", { "class": "steps-idle" }, box, U.stepsIdle); return; }
+    if (!S.svc) {
+      var idle = el("div", { "class": "steps-idle" }, box);
+      el("p", null, idle, U.stepsIdle);
+      if (U.suggest) {
+        var tr = el("p", { "class": "steps-try" }, idle);
+        el("span", null, tr, U.stepsTry);
+        U.suggest.forEach(function (id) { if (SV[id]) chipBtn(tr, svcItem(id)).classList.add("chip-sm"); });
+      }
+      return;
+    }
     var s = SV[S.svc], routes = currentRoutes();
     var wrap = el("div", { "class": "steps-wrap" }, box);
     routes.forEach(function (r) {
@@ -2454,7 +2592,8 @@ const DATA = {
         st.style.setProperty("--sc", stv(r.state));
       }
       var ol = el("ol", { "class": "steps-list" }, blk);
-      expandRoute(r).nodes.forEach(function (id) { stepCard(ol, id); });
+      var ids = expandRoute(r).nodes;
+      ids.forEach(function (id, i) { stepCard(ol, id, null, false, routes.length === 1 ? i + 1 : null, i === ids.length - 1); });
     });
     var needs = [], seen = {};
     routes.forEach(function (r) { routeNeeds(s, r).forEach(function (n) { if (!seen[n.node]) { seen[n.node] = true; needs.push(n); } }); });
@@ -2484,21 +2623,38 @@ const DATA = {
   }
 
   /* ---------- chips ---------- */
+  function chipBtn(parent, it) {
+    var box = $("#chips");
+    var b = el("button", { type: "button", "class": "chip", "data-svc": it.id || "", "aria-pressed": String(S.svc === it.id), title: it.full || null }, parent);
+    if (it.tone) b.style.setProperty("--c", tv(it.tone));
+    var ic = el("span", { "class": "ic" }, b);
+    icon(it.icon, ic);
+    el("span", { "class": "chip-lb" }, b, it.label);
+    b.addEventListener("click", function () {
+      var moved = !box.contains(b);
+      selectService(it.id);
+      /* a suggestion is rebuilt on select: keep focus on its twin in the picker */
+      if (moved || !doc.body.contains(b)) { var twin = doc.querySelector('#chips .chip[data-svc="' + (it.id || "") + '"]'); if (twin) twin.focus({ preventScroll: true }); }
+    });
+    return b;
+  }
+  function svcItem(id) {
+    var s = SV[id];
+    return { id: id, icon: s.icon, tone: s.tone, label: svcText(id).chip, full: svcText(id).name };
+  }
   function renderChips() {
-    var ul = $("#chips");
-    ul.textContent = "";
-    ul.setAttribute("aria-label", U.pickLabel);
-    var items = [{ id: null, icon: "map", tone: null, label: U.overviewChip }].concat(M.services.map(function (s) {
-      return { id: s.id, icon: s.icon, tone: s.tone, label: svcText(s.id).chip, full: svcText(s.id).name };
-    }));
-    items.forEach(function (it) {
-      var li = el("li", null, ul);
-      var b = el("button", { type: "button", "class": "chip", "data-svc": it.id || "", "aria-pressed": String(S.svc === it.id), title: it.full || null }, li);
-      if (it.tone) b.style.setProperty("--c", tv(it.tone));
-      var ic = el("span", { "class": "ic" }, b);
-      icon(it.icon, ic);
-      b.appendChild(doc.createTextNode(it.label));
-      b.addEventListener("click", function () { selectService(it.id); });
+    var box = $("#chips");
+    box.textContent = "";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", U.pickLabel);
+    var ov = el("div", { "class": "pick-ov" }, box);
+    chipBtn(ov, { id: null, icon: "map", tone: null, label: U.overviewChip }).classList.add("chip-ov");
+    var groups = U.pickGroups || [{ label: "", items: M.services.map(function (s) { return s.id; }) }];
+    groups.forEach(function (g, gi) {
+      var grp = el("div", { "class": "pick-grp" }, box);
+      if (g.label) el("p", { "class": "pick-lb", id: "pick-g" + gi }, grp, g.label);
+      var ul = el("ul", { "class": "chips", "aria-labelledby": g.label ? "pick-g" + gi : null }, grp);
+      g.items.forEach(function (id) { if (SV[id]) chipBtn(el("li", null, ul), svcItem(id)); });
     });
   }
   function markChips() {
@@ -2738,7 +2894,7 @@ const DATA = {
   renderHeader();
   setupHeaderScroll();
   renderHero();
-  secHead($("#map-head"), P.mapHead, "map-h");
+  renderMapIntro();
   $("#pick-h").textContent = U.pickTitle;
   $("#pick-p").textContent = U.pickHint;
   renderPrinciples();
