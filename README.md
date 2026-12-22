@@ -1,13 +1,14 @@
 # homelab.vigab.cc
 
-Public showcase of a self-hosted homelab. It is one static page whose main feature is an
-interactive, animated map of the infrastructure, in a public and sanitized version: pick a
-destination and the map highlights conceptual relationships and dependencies. Deployment routes
+Public showcase of [Gabriele Viganò](https://www.viganogabriele.com)'s self-hosted homelab. It is one static page with two main features: an
+isometric drawing of the stack, one plate per layer, and an interactive, animated map of the
+infrastructure, in a public and sanitized version: pick a destination and the map highlights
+conceptual relationships and dependencies. Deployment routes
 and access controls are deliberately omitted; this is not an operational network map.
 
 > **WARNING: THIS REPOSITORY IS PUBLIC.**
 > Never put private data in it: no IP addresses (private ones included), ports, internal host
-> or container names, guest IDs, internal domain records, people's or user names, e-mail
+> or container names, guest IDs, internal domain records, user names, names of people other than the owner, e-mail
 > addresses, MAC addresses, keys, tokens or passwords. The map uses generic names on purpose
 > ("Reverse proxy", "NAS", "VPN gateway"). Run `node check.mjs` before every publication.
 > The private, detailed map and documentation live elsewhere and never get copied here.
@@ -38,7 +39,9 @@ analytics. A strict Content Security Policy allows only the site's own files.
 All text lives in **one place**: the `const DATA = { ... }` block at the top of
 `public/assets/app.js`.
 
-- `DATA.page` holds the hero, principles, stack and footer copy.
+- `DATA.page` holds the hero, map intro, layers, routine, principles and footer copy.
+  `DATA.page.layers.items` feeds both the isometric drawing and the "Stack" section;
+  `shape` picks what is drawn on the plate (see `SHAPES` in the rendering code).
 - `DATA.ui` holds the map interface labels.
 - `DATA.map` holds the map: `zones`, `groups`, `router`, `bus`, `nodes`, `edges`, `services`
   and their texts in `DATA.map.text`. The comment above `DATA` explains the model
@@ -50,8 +53,10 @@ description and social tags in the `<head>` of `public/index.html`, and the text
 
 Rules of thumb for the map:
 
-- Generic names only. Open-source product names are fine when they reveal nothing about the
-  configuration (Proxmox, TrueNAS, WireGuard, Tailscale, Traefik, Immich, Home Assistant...).
+- Generic names on the map. Open-source product names go in `DATA.page.layers` and are fine
+  when they reveal nothing about the configuration (Proxmox, TrueNAS, WireGuard, Traefik,
+  Immich, Grafana...). Never publish version numbers.
+- Say what a scheduled job does, not when it runs or what it leaves out.
 - Do not show what is exposed to the internet or on which port, and do not add retired or
   broken hardware.
 - Do not claim anything that is not true yet: map states use `state: "planned"` where
@@ -67,20 +72,26 @@ npm run preview          # python3 -m http.server 4173 --directory public
 ### Browser review
 
 Use Chromium DevTools to check dark and light themes at desktop and phone widths.
-The header changes colour after a small scroll and resets at the top; reduced motion
-makes this state change immediate. Check wheel and touch scrolling, horizontal overflow,
+The header is a floating panel with a scroll progress line. The hero drawing opens once on load
+and its layers link to the "Stack" section, where the drawing highlights the layer being read;
+with reduced motion nothing travels. Check wheel and touch scrolling, horizontal overflow,
 console errors, anchor and ARIA targets, and navbar text contrast. Save evidence in `_review/`.
 Review the network favicon at 16, 32 and 64 pixels on light and dark backgrounds.
 
 ### Regenerating the images
 
 `public/og.png` (1200x630) and `public/apple-touch-icon.png` (180x180) are rendered from
-`design/` with headless Chromium (Brave works too):
+`design/` with headless Chromium (Brave works too). `og.svg` loads the site's own fonts, so serve
+the project root first:
 
 ```sh
-chromium --headless=new --hide-scrollbars --window-size=1200,630 --screenshot=public/og.png "file://$PWD/design/og.svg"
-chromium --headless=new --hide-scrollbars --window-size=180,180 --screenshot=public/apple-touch-icon.png "file://$PWD/design/apple-touch-icon.svg"
+python3 -m http.server 4174 --bind localhost    # in another terminal, stop it when done
+BASE=<the address it prints>
+chromium --headless=new --hide-scrollbars --window-size=1200,630 --screenshot=public/og.png "$BASE/design/og.svg"
+chromium --headless=new --hide-scrollbars --window-size=180,180 --screenshot=public/apple-touch-icon.png "$BASE/design/apple-touch-icon.svg"
 ```
+
+The stack in `og.svg` is a static copy of the hero drawing: update it when the layers change.
 
 ## The sanitization check
 

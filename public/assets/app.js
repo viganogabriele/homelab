@@ -6,1667 +6,380 @@
    then run `node check.mjs` before deploying.
 
    THIS SITE IS PUBLIC. Never put addresses, ports, internal host or
-   container names, real domain records, people's names, e-mails or keys
-   in here. Use generic names ("Reverse proxy", "NAS", ...).
+   container names, real domain records, e-mails, keys or the names of
+   people other than the owner in here. Map boxes use generic names ("Reverse proxy", "NAS", ...);
+   product names appear only in DATA.page.layers.
+
+   Page model:
+   - page.layers.items: the layers of the stack, top to bottom. They feed
+     both the isometric drawing (shape = what sits on the plate) and the
+     "Stack" section.
 
    Map model (coordinates in the viewBox DATA.map.view):
    - zones: background areas (cloud / home).
    - groups: containers that are themselves selectable (hypervisor, NAS...).
+     tag = [right edge, y] of the "depends on" tag when it does not fit next
+     to the label.
    - nodes: boxes. state = active | ondemand | planned.
-   - edges: type (vpn | web | lan | dns | backup), from/to, pts = orthogonal
-     polyline, label = [x, y] for the short label (text in map.text.edges),
-     both = traffic in both directions. "lan" is the home-network backbone.
+   - edges: type (vpn | web | lan | dns | backup | watch), from/to, pts =
+     orthogonal polyline, label = [x, y] for the short label (text in
+     map.text.edges), both = traffic in both directions. "lan" is the
+     home-network backbone.
    - services: what a visitor can "reach". routes[].legs = lists of edge ids
      ("-id" walks an edge backwards). needs = what must work for the route
      ({ node, edges?, at?, rel }); nodes inside a host group also depend on
-     the host automatically.
+     the host automatically. fan = the legs are parallel, not a sequence,
+     so they are not numbered.
    - map.text.nodes[id] = [name, subtitle, description, short name for the map]
    ===================================================================== */
 const DATA = {
-  "site": {
-    "domain": "homelab.vigab.cc",
-    "home": "homelab.vigab.cc",
-    "storageKey": "homelab-site"
-  },
-  "page": {
-    "skip": "Skip to the map",
-    "brandMain": "homelab.vigab.cc",
-    "brandSub": "",
-    "brandLabel": "homelab.vigab.cc, back to top",
-    "navLabel": "Sections",
-    "nav": [
-      {
-        "href": "#map",
-        "label": "Map"
-      },
-      {
-        "href": "#principles",
-        "label": "Principles"
-      },
-      {
-        "href": "#stack",
-        "label": "Stack"
-      }
+  site: { domain: "homelab.vigab.cc", home: "homelab.vigab.cc", storageKey: "homelab-site" },
+
+  page: {
+    skip: "Skip to the map",
+    brandMain: "homelab.vigab.cc",
+    brandSub: "",
+    brandLabel: "homelab.vigab.cc, back to top",
+    navLabel: "Sections",
+    nav: [
+      { href: "#map", label: "Map" },
+      { href: "#stack", label: "Stack" },
+      { href: "#routine", label: "Routine" },
+      { href: "#principles", label: "Principles" },
+      { href: "https://www.viganogabriele.com", label: "Portfolio", external: true }
     ],
-    "themeToLight": "Switch to light theme",
-    "themeToDark": "Switch to dark theme",
-    "hero": {
-      "eyebrow": "A self-hosted homelab",
-      "title": [
-        {
-          "text": "A small homelab."
-        },
-        {
-          "text": " A closer look.",
-          "accent": true,
-          "br": true
-        }
+    navCta: { href: "#map", label: "Open map" },
+    themeToLight: "Switch to light theme",
+    themeToDark: "Switch to dark theme",
+
+    hero: {
+      eyebrow: "Gabriele Viganò’s homelab",
+      title: ["Home", "lab"],
+      lede: "Two machines, one login, and an encrypted copy somewhere else.",
+      text: "Files, photos, notes and home automation, run on open-source tools. Pick a service on the map and see what it needs to work.",
+      stats: [
+        { count: "hosts", label: "home servers" },
+        { count: "nodes", label: "components mapped" },
+        { count: "services", label: "paths to explore" }
       ],
-      "lede": "A home for files, photos and home automation, built with self-hosted tools. Pick a service on the interactive map and watch its path light up, hop by hop, together with everything it depends on.",
-      "stats": [
-        {
-          "count": "nodes",
-          "label": "components mapped"
-        },
-        {
-          "count": "services",
-          "label": "paths to explore"
-        },
-        {
-          "count": "hosts",
-          "label": "home servers"
-        },
-        {
-          "value": "0",
-          "label": "trackers or cookies"
-        }
-      ],
-      "ctaPrimary": {
-        "href": "#map",
-        "label": "Explore the map"
-      },
-      "ctaSecondary": {
-        "href": "#principles",
-        "label": "How it is designed"
-      },
-      "orbit": {
-        "label": "Illustration: the home at the centre, its services around it, and remote devices on an outer ring.",
-        "innerLabel": "At home",
-        "outerLabel": "Away and cloud",
-        "center": {
-          "icon": "home",
-          "label": "Home"
-        },
-        "inner": [
-          {
-            "icon": "server",
-            "label": "Hypervisor",
-            "tone": "lan"
-          },
-          {
-            "icon": "disk",
-            "label": "NAS",
-            "tone": "dns"
-          },
-          {
-            "icon": "photo",
-            "label": "Photos",
-            "tone": "web"
-          },
-          {
-            "icon": "bulb",
-            "label": "Smart home",
-            "tone": "lan"
-          }
-        ],
-        "outer": [
-          {
-            "icon": "laptop",
-            "label": "Laptop",
-            "tone": "vpn"
-          },
-          {
-            "icon": "shield",
-            "label": "Edge",
-            "tone": "backup"
-          },
-          {
-            "icon": "phone",
-            "label": "Phone",
-            "tone": "vpn"
-          },
-          {
-            "icon": "vps",
-            "label": "Cloud VPS",
-            "tone": "vpn"
-          },
-          {
-            "icon": "cloud",
-            "label": "Off-site",
-            "tone": "backup"
-          }
-        ]
-      }
+      ctaPrimary: { href: "#map", label: "Explore the map" },
+      ctaSecondary: { href: "#stack", label: "See the stack" },
+      figure: "The stack, layer by layer. Each layer links to its description.",
+      figureTag: "Exploded view",
+      figureHint: "Select a layer"
     },
-    "mapHead": {
-      "eyebrow": "Interactive map",
-      "title": "Explore the connections",
-      "lede": "Choose a destination to follow its role in the system and the components it depends on. This is a simplified public diagram; deployment routes and access controls are omitted.",
-      "guideLabel": "How to read the map",
-      "guide": [
-        {
-          "title": "Pick a destination",
-          "text": "Choose what you want to reach, such as the photo library or the file shares."
-        },
-        {
-          "title": "Follow the numbers",
-          "text": "The path lights up hop by hop. Numbers on the map match the steps below it."
-        },
-        {
-          "title": "Open any box",
-          "text": "Select a component to read its role and see which paths rely on it."
-        }
+
+    mapHead: {
+      index: "01", eyebrow: "Map",
+      title: "Follow a path.",
+      lede: "Choose a destination and the map lights up the parts involved, with everything they depend on. It is a simplified public diagram: deployment routes and access controls are left out.",
+      guideLabel: "How to read the map",
+      guide: [
+        { title: "Pick a destination", text: "An app, a way home, or something that runs behind the scenes." },
+        { title: "Follow the numbers", text: "They match the steps listed under the map." },
+        { title: "Open any box", text: "Read its role and see which paths rely on it." }
       ]
     },
-    "principles": {
-      "eyebrow": "Design principles",
-      "title": "A few rules, applied everywhere",
-      "lede": "Practical choices for a small system that is easier to understand and maintain.",
-      "items": [
-        {
-          "icon": "lock",
-          "title": "Encrypt remote connections",
-          "text": "Encrypted VPN tools support remote access. The public diagram shows their roles without documenting deployment routes or access rules."
-        },
-        {
-          "icon": "key",
-          "title": "Sign in with passkeys",
-          "text": "The self-hosted cloud storage uses an identity provider with passkeys. This reduces reliance on reusable passwords."
-        },
-        {
-          "icon": "backup",
-          "title": "Keep more than one copy",
-          "text": "Snapshots support recovery from unwanted changes. An encrypted off-site copy adds a separate destination."
-        },
-        {
-          "icon": "eye",
-          "title": "Keep responsibilities separate",
-          "text": "Compute, storage, application routing and identity have distinct roles. Understanding those dependencies makes changes easier to assess."
-        },
-        {
-          "icon": "doc",
-          "title": "Keep the system understandable",
-          "text": "Documentation explains everyday use, component roles and maintenance. Keeping it current makes the system easier to understand and maintain."
-        }
+
+    layers: {
+      index: "02", eyebrow: "Stack",
+      title: "Six layers,\none job each.",
+      lede: "What runs here, from the way in down to the disks.",
+      items: [
+        { id: "access", shape: "rings", tone: "vpn", title: "Access", text: "Two encrypted ways to reach home. The mesh is always there; the classic VPN is started only when it is needed.",
+          items: [["WireGuard", "VPN, on demand"], ["Tailscale", "mesh VPN"], ["Dynamic DNS", "address updates"]] },
+        { id: "identity", shape: "gate", tone: "web", title: "Web and identity", short: "Identity", text: "One passkey for everything that supports it. Apps with no single sign-on of their own get a login gateway in front.",
+          items: [["Traefik", "reverse proxy"], ["Pocket ID", "passkeys, OpenID Connect"], ["oauth2-proxy", "login gateway"], ["Let’s Encrypt", "certificates"]] },
+        { id: "apps", shape: "tiles", tone: "web", title: "Apps", text: "The reason for all the rest: the things people at home open every day.",
+          items: [["Immich", "photo library"], ["Cloud storage", "file sync and sharing"], ["Home Assistant", "smart home"], ["Brain", "personal notes and tasks"], ["Dashy", "start page"]] },
+        { id: "watch", shape: "bars", tone: "watch", title: "Monitoring", text: "Quick checks say whether a service answers. Metrics say how the machines and the home connection behave over time.",
+          items: [["Uptime Kuma", "checks and alerts"], ["Prometheus", "metrics"], ["Grafana", "dashboards"]] },
+        { id: "compute", shape: "cubes", tone: "lan", title: "Compute", text: "Services live in separate containers and virtual machines, so one can change without touching the others.",
+          items: [["Proxmox VE", "virtualization"], ["Linux containers", "one job each"], ["Virtual machines", "when a container is not enough"]] },
+        { id: "storage", shape: "slabs", tone: "backup", title: "Storage", text: "Files live on a dedicated machine. It takes snapshots, keeps the backups of the compute side and sends an encrypted copy away from home.",
+          items: [["TrueNAS", "storage management"], ["ZFS", "snapshots"], ["Encrypted cloud sync", "off-site copy"]] }
       ]
     },
-    "stack": {
-      "eyebrow": "Stack",
-      "title": "What it runs on",
-      "lede": "Open-source tools, grouped by role. Configuration details stay in private documentation.",
-      "groups": [
-        {
-          "icon": "server",
-          "tone": "lan",
-          "title": "Compute",
-          "items": [
-            [
-              "Proxmox VE",
-              "virtualization"
-            ],
-            [
-              "Linux containers",
-              "service isolation"
-            ],
-            [
-              "Virtual machines",
-              "application workloads"
-            ]
-          ]
-        },
-        {
-          "icon": "disk",
-          "tone": "dns",
-          "title": "Storage",
-          "items": [
-            [
-              "TrueNAS",
-              "storage management"
-            ],
-            [
-              "ZFS snapshots",
-              "point-in-time copies"
-            ],
-            [
-              "Encrypted cloud sync",
-              "off-site copy"
-            ]
-          ]
-        },
-        {
-          "icon": "mesh",
-          "tone": "vpn",
-          "title": "Access",
-          "items": [
-            [
-              "WireGuard",
-              "encrypted VPN"
-            ],
-            [
-              "Tailscale",
-              "mesh VPN"
-            ],
-            [
-              "Dynamic DNS",
-              "address updates"
-            ]
-          ]
-        },
-        {
-          "icon": "shield",
-          "tone": "backup",
-          "title": "Web and identity",
-          "items": [
-            [
-              "Traefik",
-              "reverse proxy"
-            ],
-            [
-              "Let’s Encrypt",
-              "certificate authority"
-            ],
-            [
-              "OpenID Connect",
-              "identity integration"
-            ],
-            [
-              "Passkeys",
-              "sign-in"
-            ]
-          ]
-        },
-        {
-          "icon": "photo",
-          "tone": "web",
-          "title": "Apps",
-          "items": [
-            [
-              "Immich",
-              "photo library"
-            ],
-            [
-              "Home Assistant",
-              "smart home"
-            ],
-            [
-              "Cloud storage",
-              "self-hosted file sync and sharing"
-            ]
-          ]
-        }
+
+    routine: {
+      index: "03", eyebrow: "Routine",
+      title: "It looks after itself.",
+      lede: "The recurring work runs on a schedule, in this order.",
+      items: [
+        { icon: "backup", tone: "backup", title: "Back up", text: "Containers and virtual machines are copied to the NAS." },
+        { icon: "refresh", tone: "web", title: "Update", text: "Container packages update after the backup, so there is a copy to go back to." },
+        { icon: "pulse", tone: "watch", title: "Check", text: "Services are probed around the clock, and the main scheduled jobs report how they went." },
+        { icon: "bell", tone: "vpn", title: "Speak up", text: "If a check fails, an alert reaches a phone. Otherwise, silence." }
       ]
     },
-    "footer": {
-      "owner": "homelab.vigab.cc",
-      "note": "No cookies, trackers or analytics. A simplified public diagram with generic names.",
-      "top": "Back to top",
-      "copyright": "© {year} "
+
+    principles: {
+      index: "04", eyebrow: "Principles",
+      title: "Rules of the house.",
+      lede: "",
+      items: [
+        { title: "One login, with passkeys.", text: "Sign-in goes through a single identity provider with passkeys. New apps join it, directly or behind the gateway." },
+        { title: "Off until needed.", text: "What is used now and then starts on request instead of running all day." },
+        { title: "Snapshots are not backups.", text: "They undo a mistake on the same disks. A separate, encrypted copy goes somewhere else." },
+        { title: "Automate the boring part.", text: "Backups, package updates and checks run on a schedule. Bigger changes get a person and a way back." },
+        { title: "If it is not written down, it is not done.", text: "The documentation says what each part is for and how to look after it. It stays private; this site is the public summary." }
+      ]
+    },
+
+    footer: {
+      eyebrow: "End of the tour",
+      title: "That’s the\nwhole house.",
+      by: "Designed, built and looked after by Gabriele Viganò.",
+      cta: { href: "https://www.viganogabriele.com", label: "Visit my portfolio", external: true },
+      ctaSecondary: { href: "#map", label: "Back to the map" },
+      owner: "homelab.vigab.cc",
+      note: "No cookies, trackers or analytics. A simplified public diagram, not a live status page.",
+      top: "Back to top",
+      copyright: "© {year} "
     }
   },
-  "ui": {
-    "pickTitle": "Choose what you want to reach",
-    "pickHint": "The map lights up the path and what it depends on.",
-    "pickLabel": "Destinations",
-    "pickGroups": [
-      {
-        "label": "Reach home",
-        "items": ["vpn", "mesh", "vps"]
-      },
-      {
-        "label": "Use an app",
-        "items": ["cloud", "photos", "shares", "smart"]
-      },
-      {
-        "label": "Behind the scenes",
-        "items": ["backup", "certs", "ddns"]
-      }
+
+  ui: {
+    pickTitle: "Where to?",
+    pickHint: "Select a destination",
+    pickLabel: "Destinations",
+    pickGroups: [
+      { label: "Use an app", items: ["photos", "cloud", "brain", "shares", "smart", "dash"] },
+      { label: "Reach home", items: ["mesh", "vpn", "vps"] },
+      { label: "Behind the scenes", items: ["signin", "monitor", "backup", "certs", "ddns"] }
     ],
-    "countSteps": "{n} steps",
-    "countDeps": ["1 dependency", "{n} dependencies"],
-    "stepsTry": "Try one:",
-    "suggest": ["photos", "shares", "backup"],
-    "overviewChip": "Overview",
-    "overviewTitle": "The whole homelab",
-    "overviewDesc": "Explore the roles behind the services. Lines show conceptual relationships, not published endpoints or deployment routes. Choose a destination or select a box for details.",
-    "kService": "Path",
-    "kOverview": "Overview",
-    "path": "Path",
-    "needs": "Depends on",
-    "hostRel": "hosting",
-    "depTag": "depends on",
-    "stepsTitle": "Step by step",
-    "stepsIdle": "Pick a destination and its path appears here, one hop at a time.",
-    "ifDown": "Related services in this diagram",
-    "ifDownNone": "No related service is shown in this simplified diagram.",
-    "partOf": "Lives in",
-    "contains": "Contains",
-    "clickHint": "Select it to see what depends on it",
-    "play": "Resume animations",
-    "pause": "Pause animations",
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out",
-    "fit": "Fit selection",
-    "full": "Show the whole map",
-    "toolsLabel": "Map view",
-    "legendTypes": "Links",
-    "legendStates": "State",
-    "legendDep": "dependency",
-    "close": "Close",
-    "routeAll": "All",
-    "ellipsis": "…",
-    "routes": "Variants",
-    "then": ", then ",
-    "mapTitle": "Map of the homelab",
-    "mapDesc": "A simplified diagram of client devices, cloud services, an ISP router, a hypervisor and storage systems. Deployment routes and access controls are omitted.",
-    "nodeAria": "{name}: {sub}. Press Enter for details.",
-    "hint": "Zoom in for labels; drag sideways to pan on touch. Scroll vertically to keep reading. Use the steps below to open any component."
+    countSteps: "{n} steps",
+    countDeps: ["1 dependency", "{n} dependencies"],
+    stepsTry: "Try one:",
+    suggest: ["photos", "signin", "backup"],
+    overviewChip: "Overview",
+    overviewTitle: "The whole homelab",
+    overviewDesc: "Lines show how the parts relate, not published endpoints or deployment routes. Choose a destination, or select a box for details.",
+    kService: "Path",
+    kOverview: "Overview",
+    path: "Path",
+    needs: "Depends on",
+    hostRel: "hosting",
+    depTag: "depends on",
+    stepsTitle: "Step by step",
+    stepsIdle: "Pick a destination and its path appears here, one hop at a time.",
+    ifDown: "Related services in this diagram",
+    ifDownNone: "No related service is shown in this simplified diagram.",
+    partOf: "Lives in",
+    contains: "Contains",
+    clickHint: "Select it to see what depends on it",
+    play: "Resume animations",
+    pause: "Pause animations",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fit: "Fit selection",
+    full: "Show the whole map",
+    toolsLabel: "Map view",
+    legendTypes: "Links",
+    legendStates: "State",
+    legendDep: "dependency",
+    close: "Close",
+    routeAll: "All",
+    ellipsis: "…",
+    routes: "Variants",
+    then: ", then ",
+    mapTitle: "Map of the homelab",
+    mapDesc: "A simplified diagram of client devices, cloud services, an ISP router, a hypervisor and storage systems. Deployment routes and access controls are omitted.",
+    nodeAria: "{name}: {sub}. Press Enter for details.",
+    hint: "Zoom in for labels and drag sideways to pan. The steps below open any component too."
   },
-  "map": {
-    "view": {
-      "w": 1400,
-      "h": 790
-    },
-    "states": {
-      "active": "--st-active",
-      "ondemand": "--st-ondemand",
-      "planned": "--st-planned"
-    },
-    "edgeTypes": [
-      "vpn",
-      "web",
-      "lan",
-      "dns",
-      "backup"
+
+  map: {
+    view: { w: 1400, h: 800 },
+    states: { active: "--st-active", ondemand: "--st-ondemand", planned: "--st-planned" },
+    edgeTypes: ["vpn", "web", "lan", "dns", "backup", "watch"],
+    zones: [
+      { id: "cloud", x: 268, y: 10, w: 1116, h: 204, label: [1370, 30, "end"] },
+      { id: "home", x: 16, y: 316, w: 1368, h: 470, label: [36, 337, "start"] }
     ],
-    "zones": [
-      {
-        "id": "cloud",
-        "x": 268,
-        "y": 10,
-        "w": 1116,
-        "h": 204,
-        "label": [
-          1370,
-          30,
-          "end"
-        ]
-      },
-      {
-        "id": "home",
-        "x": 16,
-        "y": 316,
-        "w": 1368,
-        "h": 458,
-        "label": [
-          36,
-          337,
-          "start"
-        ]
-      }
+    groups: [
+      { id: "away", cls: "g-out", x: 16, y: 10, w: 236, h: 204, icon: "users", tone: "vpn", label: [30, 31, "start"] },
+      { id: "hyp", cls: "g-hyp", x: 36, y: 346, w: 770, h: 362, icon: "server", tone: "lan", label: [780, 681, "end"], sub: [780, 698, "end"], host: true },
+      { id: "nas", cls: "g-nas", x: 822, y: 346, w: 372, h: 362, icon: "disk", tone: "backup", label: [1178, 420, "end"], sub: [1178, 437, "end"], tag: [1178, 464], host: true }
     ],
-    "groups": [
-      {
-        "id": "away",
-        "cls": "g-out",
-        "x": 16,
-        "y": 10,
-        "w": 236,
-        "h": 204,
-        "icon": "users",
-        "tone": "vpn",
-        "label": [
-          30,
-          31,
-          "start"
-        ]
-      },
-      {
-        "id": "hyp",
-        "cls": "g-hyp",
-        "x": 36,
-        "y": 346,
-        "w": 770,
-        "h": 262,
-        "icon": "server",
-        "tone": "lan",
-        "label": [
-          792,
-          580,
-          "end"
-        ],
-        "sub": [
-          792,
-          597,
-          "end"
-        ],
-        "host": true
-      },
-      {
-        "id": "nas",
-        "cls": "g-nas",
-        "x": 822,
-        "y": 346,
-        "w": 548,
-        "h": 262,
-        "icon": "disk",
-        "tone": "dns",
-        "label": [
-          1356,
-          580,
-          "end"
-        ],
-        "sub": [
-          1356,
-          597,
-          "end"
-        ],
-        "host": true
-      }
+    router: { id: "router", x: 16, y: 240, w: 1368, h: 50, label: [1100, 262], sub: [1100, 280], icon: "router", tone: "lan" },
+    bus: { id: "lan", y: 752, x1: 48, x2: 1000, label: [600, 752], tone: "lan" },
+    nodes: [
+      { id: "phone", parent: "away", x: 36, y: 46, w: 196, h: 56, icon: "phone", tone: "vpn", state: "active" },
+      { id: "laptop", parent: "away", x: 36, y: 146, w: 196, h: 56, icon: "laptop", tone: "vpn", state: "active" },
+      { id: "vps", x: 290, y: 46, w: 150, h: 56, icon: "vps", tone: "vpn", state: "active" },
+      { id: "mesh", x: 290, y: 146, w: 150, h: 56, icon: "mesh", tone: "vpn", state: "active" },
+      { id: "ca", x: 462, y: 46, w: 166, h: 56, icon: "lock", tone: "dns", state: "active" },
+      { id: "dns", x: 670, y: 46, w: 150, h: 56, icon: "globe", tone: "dns", state: "active" },
+      { id: "offsite", x: 1205, y: 146, w: 160, h: 56, icon: "cloud", tone: "backup", state: "active" },
+
+      { id: "vpngw", parent: "hyp", x: 60, y: 395, w: 162, h: 60, icon: "key", tone: "vpn", state: "ondemand" },
+      { id: "meshnode", parent: "hyp", x: 250, y: 395, w: 162, h: 60, icon: "mesh", tone: "vpn", state: "active" },
+      { id: "proxy", parent: "hyp", x: 434, y: 395, w: 162, h: 60, icon: "proxy", tone: "web", state: "active" },
+      { id: "ddns", parent: "hyp", x: 618, y: 395, w: 162, h: 60, icon: "refresh", tone: "dns", state: "active" },
+      { id: "smart", parent: "hyp", x: 60, y: 495, w: 162, h: 60, icon: "home", tone: "web", state: "active" },
+      { id: "brain", parent: "hyp", x: 250, y: 495, w: 162, h: 60, icon: "note", tone: "web", state: "active" },
+      { id: "idp", parent: "hyp", x: 434, y: 495, w: 162, h: 60, icon: "finger", tone: "web", state: "active" },
+      { id: "cloud", parent: "hyp", x: 618, y: 495, w: 162, h: 60, icon: "cloud", tone: "web", state: "active" },
+      { id: "metrics", parent: "hyp", x: 60, y: 595, w: 162, h: 60, icon: "chart", tone: "watch", state: "active" },
+      { id: "uptime", parent: "hyp", x: 250, y: 595, w: 162, h: 60, icon: "pulse", tone: "watch", state: "active" },
+      { id: "gate", parent: "hyp", x: 434, y: 595, w: 162, h: 60, icon: "shield", tone: "web", state: "active" },
+      { id: "dash", parent: "hyp", x: 618, y: 595, w: 162, h: 60, icon: "grid", tone: "web", state: "active" },
+
+      { id: "photos", parent: "nas", x: 840, y: 395, w: 160, h: 60, icon: "photo", tone: "web", state: "active" },
+      { id: "appdata", parent: "nas", x: 840, y: 495, w: 160, h: 60, icon: "disk", tone: "web", state: "active" },
+      { id: "guests", parent: "nas", x: 1018, y: 495, w: 160, h: 60, icon: "server", tone: "backup", state: "active" },
+      { id: "shares", parent: "nas", x: 840, y: 595, w: 160, h: 60, icon: "folder", tone: "web", state: "active" },
+      { id: "snaps", parent: "nas", x: 1018, y: 595, w: 160, h: 60, icon: "backup", tone: "backup", state: "active" },
+      { id: "replica", x: 1222, y: 595, w: 146, h: 60, icon: "disk", tone: "backup", state: "planned" }
     ],
-    "router": {
-      "id": "router",
-      "x": 16,
-      "y": 240,
-      "w": 1368,
-      "h": 50,
-      "label": [
-        1100,
-        262
-      ],
-      "sub": [
-        1100,
-        280
-      ],
-      "icon": "router",
-      "tone": "lan"
-    },
-    "bus": {
-      "id": "lan",
-      "y": 652,
-      "x1": 48,
-      "x2": 1000,
-      "label": [
-        600,
-        652
-      ],
-      "tone": "lan"
-    },
-    "nodes": [
-      {
-        "id": "phone",
-        "parent": "away",
-        "x": 36,
-        "y": 46,
-        "w": 196,
-        "h": 56,
-        "icon": "phone",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "laptop",
-        "parent": "away",
-        "x": 36,
-        "y": 146,
-        "w": 196,
-        "h": 56,
-        "icon": "laptop",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "vps",
-        "x": 290,
-        "y": 46,
-        "w": 150,
-        "h": 56,
-        "icon": "vps",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "mesh",
-        "x": 290,
-        "y": 146,
-        "w": 150,
-        "h": 56,
-        "icon": "mesh",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "ca",
-        "x": 462,
-        "y": 46,
-        "w": 166,
-        "h": 56,
-        "icon": "lock",
-        "tone": "dns",
-        "state": "active"
-      },
-      {
-        "id": "dns",
-        "x": 670,
-        "y": 46,
-        "w": 150,
-        "h": 56,
-        "icon": "globe",
-        "tone": "dns",
-        "state": "active"
-      },
-      {
-        "id": "offsite",
-        "x": 1205,
-        "y": 146,
-        "w": 160,
-        "h": 56,
-        "icon": "cloud",
-        "tone": "backup",
-        "state": "active"
-      },
-      {
-        "id": "vpngw",
-        "parent": "hyp",
-        "x": 60,
-        "y": 395,
-        "w": 165,
-        "h": 60,
-        "icon": "key",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "meshnode",
-        "parent": "hyp",
-        "x": 245,
-        "y": 395,
-        "w": 165,
-        "h": 60,
-        "icon": "mesh",
-        "tone": "vpn",
-        "state": "active"
-      },
-      {
-        "id": "proxy",
-        "parent": "hyp",
-        "x": 430,
-        "y": 395,
-        "w": 165,
-        "h": 60,
-        "icon": "proxy",
-        "tone": "web",
-        "state": "active"
-      },
-      {
-        "id": "ddns",
-        "parent": "hyp",
-        "x": 615,
-        "y": 395,
-        "w": 165,
-        "h": 60,
-        "icon": "refresh",
-        "tone": "dns",
-        "state": "active"
-      },
-      {
-        "id": "smart",
-        "parent": "hyp",
-        "x": 60,
-        "y": 495,
-        "w": 165,
-        "h": 60,
-        "icon": "home",
-        "tone": "lan",
-        "state": "active"
-      },
-      {
-        "id": "idp",
-        "parent": "hyp",
-        "x": 430,
-        "y": 495,
-        "w": 165,
-        "h": 60,
-        "icon": "key",
-        "tone": "web",
-        "state": "active"
-      },
-      {
-        "id": "cloud",
-        "parent": "hyp",
-        "x": 615,
-        "y": 495,
-        "w": 165,
-        "h": 60,
-        "icon": "cloud",
-        "tone": "web",
-        "state": "active"
-      },
-      {
-        "id": "photos",
-        "parent": "nas",
-        "x": 1015,
-        "y": 395,
-        "w": 160,
-        "h": 60,
-        "icon": "photo",
-        "tone": "web",
-        "state": "active"
-      },
-      {
-        "id": "shares",
-        "parent": "nas",
-        "x": 835,
-        "y": 495,
-        "w": 160,
-        "h": 60,
-        "icon": "folder",
-        "tone": "lan",
-        "state": "active"
-      },
-      {
-        "id": "snaps",
-        "parent": "nas",
-        "x": 1015,
-        "y": 495,
-        "w": 160,
-        "h": 60,
-        "icon": "backup",
-        "tone": "backup",
-        "state": "active"
-      },
-      {
-        "id": "replica",
-        "x": 1195,
-        "y": 680,
-        "w": 170,
-        "h": 60,
-        "icon": "disk",
-        "tone": "backup",
-        "state": "planned"
-      }
+    edges: [
+      { id: "e_away_dns", type: "dns", from: "away", to: "dns", both: true, pts: [[252, 34], [745, 34], [745, 46]], label: [380, 34] },
+      { id: "e_away_vpn", type: "vpn", from: "away", to: "vpngw", pts: [[120, 214], [120, 395]], label: [120, 334] },
+      { id: "e_vpn_lan", type: "lan", from: "vpngw", to: "lan", pts: [[60, 440], [48, 440], [48, 752]] },
+      { id: "e_laptop_mesh", type: "vpn", from: "laptop", to: "mesh", pts: [[232, 174], [290, 174]] },
+      { id: "e_vps_mesh", type: "vpn", from: "vps", to: "mesh", both: true, pts: [[365, 102], [365, 146]], label: [404, 124] },
+      { id: "e_mesh_node", type: "vpn", from: "mesh", to: "meshnode", pts: [[365, 202], [365, 395]], label: [365, 334] },
+      { id: "e_node_lan", type: "lan", from: "meshnode", to: "lan", pts: [[250, 440], [241, 440], [241, 752]] },
+      { id: "e_ddns_dns", type: "dns", from: "ddns", to: "dns", pts: [[740, 395], [740, 102]], label: [740, 334] },
+      { id: "e_proxy_ca", type: "dns", from: "proxy", to: "ca", pts: [[545, 395], [545, 102]], label: [545, 172] },
+      { id: "e_proxy_dns", type: "dns", from: "proxy", to: "dns", pts: [[580, 395], [580, 224], [690, 224], [690, 102]], label: [690, 172] },
+      { id: "e_ca_dns", type: "dns", from: "ca", to: "dns", both: true, pts: [[628, 74], [670, 74]] },
+      { id: "e_proxy_idp", type: "web", from: "proxy", to: "idp", pts: [[515, 455], [515, 495]] },
+      { id: "e_brain_idp", type: "web", from: "brain", to: "idp", pts: [[412, 525], [434, 525]] },
+      { id: "e_cloud_idp", type: "web", from: "cloud", to: "idp", pts: [[618, 525], [596, 525]] },
+      { id: "e_photos_idp", type: "web", from: "photos", to: "idp", pts: [[840, 425], [793, 425], [793, 475], [556, 475], [556, 495]], label: [690, 475] },
+      { id: "e_metrics_idp", type: "web", from: "metrics", to: "idp", pts: [[142, 595], [142, 575], [474, 575], [474, 555]] },
+      { id: "e_gate_idp", type: "web", from: "gate", to: "idp", pts: [[515, 595], [515, 555]] },
+      { id: "e_dash_gate", type: "web", from: "dash", to: "gate", pts: [[618, 625], [596, 625]] },
+      { id: "e_uptime_gate", type: "web", from: "uptime", to: "gate", pts: [[412, 625], [434, 625]] },
+      { id: "e_metrics_lan", type: "watch", from: "metrics", to: "lan", pts: [[142, 655], [142, 752]], label: [142, 726] },
+      { id: "e_uptime_lan", type: "watch", from: "uptime", to: "lan", pts: [[331, 655], [331, 752]], label: [331, 726] },
+      { id: "e_cloud_data", type: "web", from: "cloud", to: "appdata", pts: [[780, 525], [840, 525]] },
+      { id: "e_hyp_guests", type: "backup", from: "hyp", to: "guests", pts: [[806, 575], [1098, 575], [1098, 555]] },
+      { id: "e_data_snaps", type: "backup", from: "appdata", to: "snaps", pts: [[1000, 540], [1009, 540], [1009, 614], [1018, 614]] },
+      { id: "e_shares_snaps", type: "backup", from: "shares", to: "snaps", pts: [[1000, 636], [1018, 636]] },
+      { id: "e_nas_offsite", type: "backup", from: "nas", to: "offsite", pts: [[1130, 346], [1130, 174], [1205, 174]], label: [1130, 318] },
+      { id: "e_nas_replica", type: "backup", from: "nas", to: "replica", state: "planned", pts: [[1194, 625], [1222, 625]] },
+      { id: "e_lan_shares", type: "lan", from: "lan", to: "shares", pts: [[920, 752], [920, 655]], label: [920, 726] },
+      { id: "e_lan_smart", type: "lan", from: "lan", to: "smart", pts: [[231, 752], [231, 525], [222, 525]] }
     ],
-    "edges": [
-      {
-        "id": "e_away_dns",
-        "type": "dns",
-        "from": "away",
-        "to": "dns",
-        "both": true,
-        "pts": [
-          [
-            252,
-            34
-          ],
-          [
-            745,
-            34
-          ],
-          [
-            745,
-            46
-          ]
-        ],
-        "label": [
-          380,
-          34
-        ]
-      },
-      {
-        "id": "e_away_vpn",
-        "type": "vpn",
-        "from": "away",
-        "to": "vpngw",
-        "pts": [
-          [
-            120,
-            214
-          ],
-          [
-            120,
-            395
-          ]
-        ],
-        "label": [
-          120,
-          334
-        ]
-      },
-      {
-        "id": "e_vpn_lan",
-        "type": "lan",
-        "from": "vpngw",
-        "to": "lan",
-        "pts": [
-          [
-            60,
-            440
-          ],
-          [
-            48,
-            440
-          ],
-          [
-            48,
-            652
-          ]
-        ]
-      },
-      {
-        "id": "e_laptop_mesh",
-        "type": "vpn",
-        "from": "laptop",
-        "to": "mesh",
-        "pts": [
-          [
-            232,
-            174
-          ],
-          [
-            290,
-            174
-          ]
-        ]
-      },
-      {
-        "id": "e_vps_mesh",
-        "type": "vpn",
-        "from": "vps",
-        "to": "mesh",
-        "both": true,
-        "pts": [
-          [
-            365,
-            102
-          ],
-          [
-            365,
-            146
-          ]
-        ],
-        "label": [
-          404,
-          124
-        ]
-      },
-      {
-        "id": "e_mesh_node",
-        "type": "vpn",
-        "from": "mesh",
-        "to": "meshnode",
-        "pts": [
-          [
-            365,
-            202
-          ],
-          [
-            365,
-            395
-          ]
-        ],
-        "label": [
-          365,
-          334
-        ]
-      },
-      {
-        "id": "e_node_lan",
-        "type": "lan",
-        "from": "meshnode",
-        "to": "lan",
-        "pts": [
-          [
-            245,
-            440
-          ],
-          [
-            235,
-            440
-          ],
-          [
-            235,
-            652
-          ]
-        ]
-      },
-      {
-        "id": "e_ddns_dns",
-        "type": "dns",
-        "from": "ddns",
-        "to": "dns",
-        "pts": [
-          [
-            740,
-            395
-          ],
-          [
-            740,
-            102
-          ]
-        ],
-        "label": [
-          740,
-          334
-        ]
-      },
-      {
-        "id": "e_proxy_ca",
-        "type": "web",
-        "from": "proxy",
-        "to": "ca",
-        "pts": [
-          [
-            545,
-            395
-          ],
-          [
-            545,
-            102
-          ]
-        ],
-        "label": [
-          545,
-          172
-        ]
-      },
-      {
-        "id": "e_proxy_dns",
-        "type": "dns",
-        "from": "proxy",
-        "to": "dns",
-        "pts": [
-          [
-            580,
-            395
-          ],
-          [
-            580,
-            224
-          ],
-          [
-            690,
-            224
-          ],
-          [
-            690,
-            102
-          ]
-        ],
-        "label": [
-          690,
-          172
-        ]
-      },
-      {
-        "id": "e_ca_dns",
-        "type": "dns",
-        "from": "ca",
-        "to": "dns",
-        "both": true,
-        "pts": [
-          [
-            628,
-            74
-          ],
-          [
-            670,
-            74
-          ]
-        ]
-      },
-      {
-        "id": "e_proxy_idp",
-        "type": "web",
-        "from": "proxy",
-        "to": "idp",
-        "pts": [
-          [
-            512,
-            455
-          ],
-          [
-            512,
-            495
-          ]
-        ]
-      },
-      {
-        "id": "e_nas_offsite",
-        "type": "backup",
-        "from": "nas",
-        "to": "offsite",
-        "pts": [
-          [
-            1285,
-            346
-          ],
-          [
-            1285,
-            202
-          ]
-        ],
-        "label": [
-          1285,
-          300
-        ]
-      },
-      {
-        "id": "e_shares_snaps",
-        "type": "backup",
-        "from": "shares",
-        "to": "snaps",
-        "pts": [
-          [
-            995,
-            525
-          ],
-          [
-            1015,
-            525
-          ]
-        ]
-      },
-      {
-        "id": "e_nas_replica",
-        "type": "backup",
-        "from": "nas",
-        "to": "replica",
-        "state": "planned",
-        "pts": [
-          [
-            1280,
-            608
-          ],
-          [
-            1280,
-            680
-          ]
-        ],
-        "label": [
-          1280,
-          644
-        ]
-      },
-      {
-        "id": "e_lan_shares",
-        "type": "lan",
-        "from": "lan",
-        "to": "shares",
-        "pts": [
-          [
-            915,
-            652
-          ],
-          [
-            915,
-            555
-          ]
-        ],
-        "label": [
-          915,
-          628
-        ]
-      },
-      {
-        "id": "e_lan_smart",
-        "type": "lan",
-        "from": "lan",
-        "to": "smart",
-        "pts": [
-          [
-            142,
-            652
-          ],
-          [
-            142,
-            555
-          ]
-        ]
-      },
-      {
-        "id": "e_host_cloud",
-        "type": "web",
-        "from": "hyp",
-        "to": "cloud",
-        "pts": [
-          [
-            802,
-            525
-          ],
-          [
-            780,
-            525
-          ]
-        ]
-      },
-      {
-        "id": "e_host_photos",
-        "type": "web",
-        "from": "nas",
-        "to": "photos",
-        "pts": [
-          [
-            1210,
-            425
-          ],
-          [
-            1175,
-            425
-          ]
-        ]
-      }
+    services: [
+      { id: "vpn", icon: "key", tone: "vpn",
+        routes: [{ id: "main", state: "ondemand", legs: [["e_away_dns", "-e_away_dns"], ["e_away_vpn", "e_vpn_lan"]] }],
+        needs: [{ node: "ddns", edges: ["e_ddns_dns"], rel: "ddnsHome" }, { node: "dns", rel: "lookup" }] },
+      { id: "mesh", icon: "mesh", tone: "vpn", routes: [{ id: "main", state: "active", legs: [["e_laptop_mesh", "e_mesh_node", "e_node_lan"]] }] },
+      { id: "vps", icon: "vps", tone: "vpn", routes: [
+        { id: "fromLaptop", state: "active", legs: [["e_laptop_mesh", "-e_vps_mesh"]] },
+        { id: "toHome", state: "active", legs: [["e_vps_mesh", "e_mesh_node", "e_node_lan"]] }] },
+      { id: "cloud", icon: "cloud", tone: "web", routes: [{ id: "main", state: "active", legs: [["e_cloud_idp"], ["e_cloud_data"]] }] },
+      { id: "photos", icon: "photo", tone: "web", routes: [{ id: "main", state: "active", legs: [["e_photos_idp"]] }] },
+      { id: "brain", icon: "note", tone: "web", routes: [{ id: "main", state: "active", legs: [["e_brain_idp"]] }] },
+      { id: "dash", icon: "grid", tone: "web", routes: [{ id: "main", state: "active", legs: [["e_dash_gate", "e_gate_idp"]] }] },
+      { id: "shares", icon: "folder", tone: "web", routes: [
+        { id: "viaMesh", state: "active", legs: [["e_laptop_mesh", "e_mesh_node", "e_node_lan", "e_lan_shares"]] },
+        { id: "viaVpn", state: "ondemand", legs: [["e_away_vpn", "e_vpn_lan", "e_lan_shares"]], needs: [{ node: "ddns", edges: ["e_ddns_dns"], rel: "ddnsHome" }, { node: "dns", rel: "lookup" }] }] },
+      { id: "smart", icon: "home", tone: "web", routes: [
+        { id: "viaMesh", state: "active", legs: [["e_laptop_mesh", "e_mesh_node", "e_node_lan", "e_lan_smart"]] },
+        { id: "viaVpn", state: "ondemand", legs: [["e_away_vpn", "e_vpn_lan", "e_lan_smart"]], needs: [{ node: "ddns", edges: ["e_ddns_dns"], rel: "ddnsHome" }, { node: "dns", rel: "lookup" }] }] },
+      { id: "signin", icon: "finger", tone: "web", all: true, routes: [
+        { id: "direct", state: "active", fan: true, legs: [["e_photos_idp"], ["e_cloud_idp"], ["e_brain_idp"], ["e_metrics_idp"]] },
+        { id: "gateway", state: "active", fan: true, legs: [["e_dash_gate", "e_gate_idp"], ["e_uptime_gate"]] }] },
+      { id: "monitor", icon: "pulse", tone: "watch", all: true, routes: [
+        { id: "checks", state: "active", legs: [["e_uptime_lan"]] },
+        { id: "metrics", state: "active", legs: [["e_metrics_lan"]] }] },
+      { id: "backup", icon: "backup", tone: "backup", all: true, routes: [
+        { id: "guests", state: "active", legs: [["e_hyp_guests"]] },
+        { id: "snaps", state: "active", fan: true, legs: [["e_shares_snaps"], ["e_data_snaps"]] },
+        { id: "offsite", state: "active", legs: [["e_nas_offsite"]] },
+        { id: "replica", state: "planned", legs: [["e_nas_replica"]] }] },
+      { id: "certs", icon: "lock", tone: "dns", routes: [{ id: "main", state: "active", legs: [["e_proxy_ca"], ["e_proxy_dns"], ["e_ca_dns", "-e_ca_dns"], ["-e_proxy_ca"]] }] },
+      { id: "ddns", icon: "refresh", tone: "dns", routes: [{ id: "main", state: "active", legs: [["e_ddns_dns"]] }] }
     ],
-    "services": [
-      {
-        "id": "vpn",
-        "icon": "key",
-        "tone": "vpn",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_away_dns",
-                "-e_away_dns"
-              ],
-              [
-                "e_away_vpn",
-                "e_vpn_lan"
-              ]
-            ]
-          }
-        ],
-        "needs": [
-          {
-            "node": "ddns",
-            "edges": [
-              "e_ddns_dns"
-            ],
-            "rel": "ddnsHome"
-          },
-          {
-            "node": "dns",
-            "rel": "lookup"
-          }
-        ]
+    text: {
+      states: { active: "In use", ondemand: "On demand", planned: "Planned" },
+      statesShort: { active: "in use", ondemand: "on demand", planned: "planned" },
+      types: { vpn: "VPN", web: "Apps and sign-in", lan: "Home network", dns: "Names and certificates", backup: "Backup", watch: "Monitoring" },
+      zones: { cloud: "Cloud services", home: "Home" },
+      nodes: {
+        away: ["Client devices", "", "Devices that use the homelab services."],
+        phone: ["Phone", "client device", "A mobile client."],
+        laptop: ["Laptop", "client device", "A portable client."],
+        vps: ["Cloud VPS", "coding agents", "A small cloud server in the mesh. Coding agents keep working there when the laptop is closed."],
+        mesh: ["Mesh VPN", "encrypted network", "A private network that connects the participating devices."],
+        ca: ["Certificate authority", "for HTTPS", "Issues the certificates used for HTTPS.", "Certificates"],
+        dns: ["DNS", "name services", "Name services used by the system."],
+        offsite: ["Off-site storage", "encrypted copy", "A separate destination for an encrypted backup copy.", "Off-site copy"],
+        router: ["ISP router", "network gateway", "The gateway for the home network."],
+        lan: ["Home network", "", "The home network that connects the machines."],
+        hyp: ["Hypervisor", "compute", "Runs services in separate containers and virtual machines."],
+        vpngw: ["VPN gateway", "started on request", "Provides VPN connectivity. It is started when needed rather than left running."],
+        meshnode: ["Mesh VPN node", "encrypted access", "The home end of the mesh VPN."],
+        proxy: ["Reverse proxy", "application routing", "Routes application requests and handles HTTPS."],
+        ddns: ["Dynamic DNS updater", "name updates", "Keeps address information current.", "Dynamic DNS"],
+        idp: ["Identity provider", "passkey sign-in", "The single login. Apps delegate sign-in to it, and it asks for a passkey.", "Single login"],
+        gate: ["Login gateway", "sign-in in front", "Puts the single login in front of apps that have no single sign-on of their own."],
+        cloud: ["Self-hosted cloud storage", "sync and sharing", "File sync and sharing. Sign-in is delegated to the identity provider and the files live on the NAS.", "Cloud storage"],
+        brain: ["Second brain", "notes and tasks", "A personal app for notes and tasks."],
+        smart: ["Smart home", "home automation", "Home automation, in its own virtual machine."],
+        dash: ["Start page", "links to services", "One page with links to the services."],
+        uptime: ["Uptime checks", "checks and alerts", "Probes the services and sends an alert when one stops answering. Scheduled jobs report here too."],
+        metrics: ["Metrics", "dashboards", "Collects measurements from the machines and the home connection, and plots them over time."],
+        nas: ["NAS", "storage", "Holds shared data, snapshots, backups of the hypervisor’s guests and the photo library."],
+        photos: ["Photo library", "photo management", "A self-hosted photo library."],
+        appdata: ["Cloud storage files", "app data", "The files behind the self-hosted cloud storage.", "Cloud files"],
+        guests: ["Container and VM backups", "scheduled copies", "Scheduled copies of the containers and virtual machines, kept on a different machine from the one that runs them.", "Guest backups"],
+        shares: ["File shares", "shared folders", "Shared folders managed by the NAS."],
+        snaps: ["Snapshots", "points in time", "Regular ZFS snapshots, kept on the same disks for quick restores."],
+        replica: ["Local replica", "second NAS", "A second NAS that will receive a local copy."]
       },
-      {
-        "id": "mesh",
-        "icon": "mesh",
-        "tone": "vpn",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_laptop_mesh",
-                "e_mesh_node",
-                "e_node_lan"
-              ]
-            ]
-          }
-        ],
-        "needs": []
+      edges: {
+        e_away_dns: ["DNS", "Client devices use name services."],
+        e_away_vpn: ["VPN", "The role of a VPN gateway in encrypted access."],
+        e_vpn_lan: ["", "The VPN gateway provides network connectivity."],
+        e_laptop_mesh: ["", "A client participates in the mesh."],
+        e_vps_mesh: ["mesh", "A cloud server participates in the mesh."],
+        e_mesh_node: ["mesh", "The mesh includes a home node."],
+        e_node_lan: ["", "The home node provides network connectivity."],
+        e_ddns_dns: ["updates", "Dynamic DNS maintains address information."],
+        e_proxy_ca: ["certificates", "The reverse proxy uses certificates."],
+        e_proxy_dns: ["DNS", "Name services support certificate management."],
+        e_ca_dns: ["", "Name validation supports certificate management."],
+        e_proxy_idp: ["", "Application routing supports the identity provider."],
+        e_brain_idp: ["", "Sign-in is delegated to the identity provider."],
+        e_cloud_idp: ["", "Sign-in is delegated to the identity provider."],
+        e_photos_idp: ["sign-in", "Sign-in is delegated to the identity provider."],
+        e_metrics_idp: ["", "Sign-in is delegated to the identity provider."],
+        e_gate_idp: ["", "The gateway asks the identity provider who is signing in."],
+        e_dash_gate: ["", "The login gateway sits in front of the start page."],
+        e_uptime_gate: ["", "The login gateway sits in front of the uptime dashboard."],
+        e_metrics_lan: ["measures", "Metrics from the machines and the home connection."],
+        e_uptime_lan: ["checks", "Regular checks on the services."],
+        e_cloud_data: ["", "The files are stored on the NAS."],
+        e_hyp_guests: ["", "Containers and virtual machines are copied to the NAS."],
+        e_data_snaps: ["", "Snapshots of the cloud storage files."],
+        e_shares_snaps: ["", "Snapshots of shared data."],
+        e_nas_offsite: ["encrypted", "An encrypted backup copy is kept off-site."],
+        e_nas_replica: ["", "Local replication between storage systems."],
+        e_lan_shares: ["files", "Shared folders on the NAS."],
+        e_lan_smart: ["", "Home automation."]
       },
-      {
-        "id": "vps",
-        "icon": "vps",
-        "tone": "vpn",
-        "routes": [
-          {
-            "id": "fromLaptop",
-            "state": "active",
-            "legs": [
-              [
-                "e_laptop_mesh",
-                "-e_vps_mesh"
-              ]
-            ]
-          },
-          {
-            "id": "toHome",
-            "state": "active",
-            "legs": [
-              [
-                "e_vps_mesh",
-                "e_mesh_node",
-                "e_node_lan"
-              ]
-            ]
-          }
-        ],
-        "needs": []
-      },
-      {
-        "id": "cloud",
-        "icon": "cloud",
-        "tone": "web",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_host_cloud"
-              ]
-            ]
-          }
-        ],
-        "needs": [
-          {
-            "node": "idp",
-            "rel": "login"
-          }
-        ]
-      },
-      {
-        "id": "photos",
-        "icon": "photo",
-        "tone": "web",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_host_photos"
-              ]
-            ]
-          }
-        ],
-        "needs": []
-      },
-      {
-        "id": "shares",
-        "icon": "folder",
-        "tone": "lan",
-        "routes": [
-          {
-            "id": "viaVpn",
-            "state": "active",
-            "legs": [
-              [
-                "e_away_vpn",
-                "e_vpn_lan",
-                "e_lan_shares"
-              ]
-            ],
-            "needs": [
-              {
-                "node": "ddns",
-                "edges": [
-                  "e_ddns_dns"
-                ],
-                "rel": "ddnsHome"
-              },
-              {
-                "node": "dns",
-                "rel": "lookup"
-              }
-            ]
-          },
-          {
-            "id": "viaMesh",
-            "state": "active",
-            "legs": [
-              [
-                "e_laptop_mesh",
-                "e_mesh_node",
-                "e_node_lan",
-                "e_lan_shares"
-              ]
-            ]
-          }
-        ]
-      },
-      {
-        "id": "smart",
-        "icon": "home",
-        "tone": "lan",
-        "routes": [
-          {
-            "id": "viaVpn",
-            "state": "active",
-            "legs": [
-              [
-                "e_away_vpn",
-                "e_vpn_lan",
-                "e_lan_smart"
-              ]
-            ],
-            "needs": [
-              {
-                "node": "ddns",
-                "edges": [
-                  "e_ddns_dns"
-                ],
-                "rel": "ddnsHome"
-              },
-              {
-                "node": "dns",
-                "rel": "lookup"
-              }
-            ]
-          },
-          {
-            "id": "viaMesh",
-            "state": "active",
-            "legs": [
-              [
-                "e_laptop_mesh",
-                "e_mesh_node",
-                "e_node_lan",
-                "e_lan_smart"
-              ]
-            ]
-          }
-        ]
-      },
-      {
-        "id": "backup",
-        "icon": "backup",
-        "tone": "backup",
-        "all": true,
-        "routes": [
-          {
-            "id": "offsite",
-            "state": "active",
-            "legs": [
-              [
-                "e_nas_offsite"
-              ]
-            ]
-          },
-          {
-            "id": "snaps",
-            "state": "active",
-            "legs": [
-              [
-                "e_shares_snaps"
-              ]
-            ]
-          },
-          {
-            "id": "replica",
-            "state": "planned",
-            "legs": [
-              [
-                "e_nas_replica"
-              ]
-            ]
-          }
-        ]
-      },
-      {
-        "id": "certs",
-        "icon": "shield",
-        "tone": "dns",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_proxy_ca"
-              ],
-              [
-                "e_proxy_dns"
-              ],
-              [
-                "e_ca_dns",
-                "-e_ca_dns"
-              ],
-              [
-                "-e_proxy_ca"
-              ]
-            ]
-          }
-        ],
-        "needs": []
-      },
-      {
-        "id": "ddns",
-        "icon": "refresh",
-        "tone": "dns",
-        "routes": [
-          {
-            "id": "main",
-            "state": "active",
-            "legs": [
-              [
-                "e_ddns_dns"
-              ]
-            ]
-          }
-        ],
-        "needs": []
-      }
-    ],
-    "text": {
-      "states": {
-        "active": "In use",
-        "ondemand": "On demand",
-        "planned": "Planned"
-      },
-      "statesShort": {
-        "active": "in use",
-        "ondemand": "on demand",
-        "planned": "planned"
-      },
-      "types": {
-        "vpn": "VPN relationship",
-        "web": "Application relationship",
-        "lan": "Home network",
-        "dns": "Name services",
-        "backup": "Backup"
-      },
-      "zones": {
-        "cloud": "Clients · cloud services",
-        "home": "Home"
-      },
-      "nodes": {
-        "away": [
-          "Client devices",
-          "",
-          "Devices that use the homelab services."
-        ],
-        "phone": [
-          "Phone",
-          "client device",
-          "A mobile client."
-        ],
-        "laptop": [
-          "Laptop",
-          "client device",
-          "A portable client."
-        ],
-        "vps": [
-          "Cloud VPS",
-          "virtual server",
-          "A small cloud server connected with mesh VPN tools."
-        ],
-        "mesh": [
-          "Mesh VPN",
-          "encrypted network",
-          "A mesh VPN connects participating devices."
-        ],
-        "ca": [
-          "Certificate authority",
-          "certificates",
-          "A certificate authority supports HTTPS certificate management."
-        ],
-        "dns": [
-          "DNS",
-          "name services",
-          "Name services used by the system."
-        ],
-        "offsite": [
-          "Off-site storage",
-          "encrypted copy",
-          "A separate destination for an encrypted backup copy.",
-          "Off-site copy"
-        ],
-        "router": [
-          "ISP router",
-          "network gateway",
-          "The gateway for the home network."
-        ],
-        "lan": [
-          "Home network",
-          "",
-          "The home network that connects the machines."
-        ],
-        "hyp": [
-          "Hypervisor",
-          "compute",
-          "Hosts application workloads."
-        ],
-        "vpngw": [
-          "VPN gateway",
-          "encrypted access",
-          "Provides VPN connectivity."
-        ],
-        "meshnode": [
-          "Mesh VPN node",
-          "encrypted access",
-          "Participates in the mesh VPN."
-        ],
-        "proxy": [
-          "Reverse proxy",
-          "application routing",
-          "Routes application requests."
-        ],
-        "ddns": [
-          "Dynamic DNS updater",
-          "name updates",
-          "Keeps address information current.",
-          "Dynamic DNS"
-        ],
-        "idp": [
-          "Identity provider (passkeys)",
-          "sign-in",
-          "Provides passkey sign-in for self-hosted cloud storage.",
-          "Identity provider"
-        ],
-        "cloud": [
-          "Self-hosted cloud storage",
-          "file sync and sharing",
-          "Self-hosted file sync and sharing, with sign-in delegated to the identity provider.",
-          "Cloud storage"
-        ],
-        "smart": [
-          "Smart home",
-          "home automation",
-          "Home automation hosted on the hypervisor."
-        ],
-        "nas": [
-          "NAS",
-          "storage",
-          "Hosts shared data, snapshots and the photo library."
-        ],
-        "photos": [
-          "Photo library",
-          "photo management",
-          "A self-hosted photo library."
-        ],
-        "shares": [
-          "File shares",
-          "shared folders",
-          "Shared folders managed by the NAS."
-        ],
-        "snaps": [
-          "Snapshots",
-          "point-in-time copies",
-          "Regular ZFS snapshots of the shared data, kept on the same pool for quick restores."
-        ],
-        "replica": [
-          "Local replica",
-          "second NAS",
-          "A second NAS for local ZFS replication."
-        ]
-      },
-      "edges": {
-        "e_away_dns": [
-          "DNS",
-          "Client devices use name services."
-        ],
-        "e_away_vpn": [
-          "VPN",
-          "The role of a VPN gateway in encrypted access."
-        ],
-        "e_vpn_lan": [
-          "",
-          "The VPN gateway provides network connectivity."
-        ],
-        "e_laptop_mesh": [
-          "",
-          "A client participates in the mesh."
-        ],
-        "e_vps_mesh": [
-          "mesh",
-          "A cloud server participates in the mesh."
-        ],
-        "e_mesh_node": [
-          "mesh",
-          "The mesh includes a home node."
-        ],
-        "e_node_lan": [
-          "",
-          "The home node provides network connectivity."
-        ],
-        "e_ddns_dns": [
-          "updates",
-          "Dynamic DNS maintains address information."
-        ],
-        "e_proxy_ca": [
-          "certificates",
-          "The reverse proxy uses certificates."
-        ],
-        "e_proxy_dns": [
-          "DNS",
-          "Name services support certificate management."
-        ],
-        "e_ca_dns": [
-          "validation",
-          "Name validation supports certificate management."
-        ],
-        "e_proxy_idp": [
-          "",
-          "Application routing supports the identity provider."
-        ],
-        "e_nas_offsite": [
-          "encrypted",
-          "An encrypted backup copy is kept off-site."
-        ],
-        "e_shares_snaps": [
-          "",
-          "Snapshots of shared data."
-        ],
-        "e_nas_replica": [
-          "replica",
-          "Local ZFS replication between storage systems."
-        ],
-        "e_lan_shares": [
-          "files",
-          "Shared folders on the NAS."
-        ],
-        "e_lan_smart": [
-          "",
-          "Home automation."
-        ],
-        "e_host_cloud": [
-          "",
-          "The hypervisor hosts cloud storage."
-        ],
-        "e_host_photos": [
-          "",
-          "The NAS hosts the photo library."
-        ]
-      },
-      "needs": {
-        "ddnsHome": "address updates",
-        "lookup": "name services",
-        "login": "passkey sign-in",
-        "loginPage": "application routing",
-        "publicAddr": "network connectivity"
-      },
-      "services": {
-        "vpn": {
-          "chip": "Home via VPN",
-          "name": "Explore VPN connectivity",
-          "desc": "Follow the roles involved in VPN connectivity.",
-          "routes": {
-            "main": "Device → VPN gateway"
-          }
-        },
-        "mesh": {
-          "chip": "Home via mesh VPN",
-          "name": "Explore mesh VPN connectivity",
-          "desc": "Follow the roles involved in mesh VPN connectivity.",
-          "routes": {
-            "main": "Laptop → mesh → home"
-          }
-        },
-        "vps": {
-          "chip": "Cloud VPS",
-          "name": "Explore the cloud VPS",
-          "desc": "A cloud server participates in the mesh. Select a variant to explore the related roles.",
-          "routes": {
-            "fromLaptop": "Laptop → VPS",
-            "toHome": "VPS → home"
-          }
-        },
-        "cloud": {
-          "chip": "Cloud storage",
-          "name": "Open the self-hosted cloud storage",
-          "desc": "Cloud storage runs on the hypervisor and depends on the identity provider for passkey sign-in.",
-          "routes": {
-            "main": "Hypervisor → cloud storage"
-          }
-        },
-        "photos": {
-          "chip": "Photo library",
-          "name": "Browse the photo library",
-          "desc": "The photo library runs on the NAS. This view shows the hosting relationship.",
-          "routes": {
-            "main": "NAS → photo library"
-          }
-        },
-        "shares": {
-          "chip": "File shares",
-          "name": "Open the shared folders",
-          "desc": "Shared folders are managed by the NAS. Select a VPN relationship to explore the related components.",
-          "routes": {
-            "viaVpn": "VPN relationship",
-            "viaMesh": "Mesh VPN relationship"
-          }
-        },
-        "smart": {
-          "chip": "Smart home",
-          "name": "Open the smart home dashboard",
-          "desc": "Home automation runs on the hypervisor. Select a VPN relationship to explore the related components.",
-          "routes": {
-            "viaVpn": "VPN relationship",
-            "viaMesh": "Mesh VPN relationship"
-          }
-        },
-        "backup": {
-          "chip": "Backups",
-          "name": "Where the copies go",
-          "desc": "Explore snapshots, an encrypted off-site copy and local replication.",
-          "routes": {
-            "offsite": "Off-site, encrypted",
-            "snaps": "Snapshots",
-            "replica": "Local replica"
-          }
-        },
-        "certs": {
-          "chip": "HTTPS certificates",
-          "name": "Explore certificate management",
-          "desc": "Certificate management involves the reverse proxy, a certificate authority and name services.",
-          "routes": {
-            "main": "Reverse proxy ↔ certificate authority"
-          }
-        },
-        "ddns": {
-          "chip": "Dynamic DNS",
-          "name": "Explore dynamic DNS",
-          "desc": "The updater keeps DNS address information current.",
-          "routes": {
-            "main": "Updater → DNS"
-          }
-        }
+      needs: { ddnsHome: "address updates", lookup: "name services" },
+      services: {
+        vpn: { chip: "VPN", name: "Reach home with the VPN", desc: "The gateway is started on request. Dynamic DNS keeps its name pointing to the right place.", routes: { main: "Device → VPN gateway" } },
+        mesh: { chip: "Mesh VPN", name: "Reach home through the mesh", desc: "The laptop and a node at home belong to the same private, encrypted network.", routes: { main: "Laptop → mesh → home" } },
+        vps: { chip: "Cloud VPS", name: "Work on the cloud VPS", desc: "A cloud server that belongs to the mesh and runs coding agents.", routes: { fromLaptop: "Laptop → VPS", toHome: "VPS → home" } },
+        cloud: { chip: "Cloud storage", name: "Open the cloud storage", desc: "The app runs on the hypervisor, asks the identity provider who you are, and keeps its files on the NAS.", routes: { main: "Sign in → files" } },
+        photos: { chip: "Photos", name: "Browse the photo library", desc: "The photo library runs on the NAS and uses the same single login as the other apps.", routes: { main: "Photo library → single login" } },
+        brain: { chip: "Second brain", name: "Open the second brain", desc: "Personal notes and tasks, in their own container, behind the single login.", routes: { main: "Second brain → single login" } },
+        dash: { chip: "Start page", name: "Open the start page", desc: "The start page has no single sign-on of its own, so the login gateway asks on its behalf.", routes: { main: "Start page → gateway → single login" } },
+        shares: { chip: "File shares", name: "Open the shared folders", desc: "Shared folders live on the NAS. From outside, a VPN brings you onto the home network.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
+        smart: { chip: "Smart home", name: "Open the smart home", desc: "Home automation runs in its own virtual machine on the hypervisor.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
+        signin: { chip: "Single login", name: "One login for the apps", desc: "Apps that speak OpenID Connect talk to the identity provider directly. The others get the login gateway in front.", routes: { direct: "Directly", gateway: "Through the gateway" } },
+        monitor: { chip: "Monitoring", name: "Who keeps watch", desc: "Uptime checks notice when a service stops answering. Metrics show how things change over time.", routes: { checks: "Uptime checks", metrics: "Metrics" } },
+        backup: { chip: "Backups", name: "Where the copies go", desc: "Guests are copied to the NAS, shared data gets snapshots, and an encrypted copy leaves the house. A second NAS is planned.", routes: { guests: "Containers and VMs", snaps: "Snapshots", offsite: "Off-site, encrypted", replica: "Local replica" } },
+        certs: { chip: "HTTPS certificates", name: "Get an HTTPS certificate", desc: "The reverse proxy, a certificate authority and name services work together to issue and renew certificates.", routes: { main: "Reverse proxy ↔ certificate authority" } },
+        ddns: { chip: "Dynamic DNS", name: "Keep the address current", desc: "The updater keeps DNS address information current.", routes: { main: "Updater → DNS" } }
       }
     }
   }
@@ -1730,20 +443,26 @@ const DATA = {
   /* =================================================================== */
   /*  Page                                                               */
   /* =================================================================== */
+  /* explicit line breaks in a title become separate lines */
+  function lines(parent, text) {
+    text.split("\n").forEach(function (t, i) {
+      if (i) { parent.appendChild(doc.createTextNode(" ")); el("br", null, parent); }
+      parent.appendChild(doc.createTextNode(t));
+    });
+  }
   function secHead(box, d, id) {
     box.textContent = "";
-    el("p", { "class": "eyebrow" }, box, d.eyebrow);
-    el("h2", { id: id }, box, d.title);
+    var k = el("p", { "class": "kicker" }, box);
+    el("span", null, k, d.index + " / " + d.eyebrow);
+    lines(el("h2", { id: id }, box), d.title);
     if (d.lede) el("p", { "class": "lede" }, box, d.lede);
   }
 
   function renderHeader() {
-    var skip = $("#skip");
-    skip.textContent = P.skip;
+    $("#skip").textContent = P.skip;
     var brand = $("#brand");
     brand.setAttribute("aria-label", P.brandLabel);
-    var mark = el("span", { "class": "brand-mark", "aria-hidden": "true" }, brand);
-    icon("map", mark);
+    icon("map", el("span", { "class": "brand-mark", "aria-hidden": "true" }, brand));
     var word = el("span", { "class": "brand-word" }, brand);
     el("b", null, word, P.brandMain);
     el("span", null, word, P.brandSub);
@@ -1751,72 +470,123 @@ const DATA = {
     nav.setAttribute("aria-label", P.navLabel);
     var ul = el("ul", null, nav);
     P.nav.forEach(function (n) {
-      var li = el("li", null, ul);
-      el("a", { href: n.href }, li, n.label);
+      var a = el("a", { href: n.href }, el("li", null, ul), n.label);
+      if (n.external) icon("out", a);
     });
+    var cta = $("#nav-cta");
+    cta.href = P.navCta.href;
+    cta.textContent = P.navCta.label;
   }
 
   function renderHero() {
     var H = P.hero, box = $("#hero-copy");
     el("p", { "class": "eyebrow" }, box, H.eyebrow);
-    var h1 = el("h1", { id: "hero-title" }, box);
-    H.title.forEach(function (part) {
-      if (part.br) el("br", { "class": "br-wide" }, h1);
-      el("span", { "class": part.accent ? "accent" : null }, h1, part.text);
+    var h1 = el("h1", { id: "hero-title", "aria-label": H.title.join("") }, box);
+    H.title.forEach(function (t, i) {
+      el("span", null, el("span", { "class": "wm-line", "aria-hidden": "true", style: "--i:" + i }, h1), t);
     });
     el("p", { "class": "hero-lede" }, box, H.lede);
+    el("p", { "class": "hero-text" }, box, H.text);
+    var counts = { nodes: Object.keys(N).length, services: M.services.length, hosts: Object.keys(HOSTS).length };
+    var dl = el("dl", { "class": "hero-stats" }, box);
+    H.stats.forEach(function (st) {
+      var row = el("div", null, dl);
+      el("dt", null, row, st.label);
+      el("dd", null, row, String(counts[st.count]));
+    });
     var cta = el("div", { "class": "cta" }, box);
     var a1 = el("a", { "class": "btn btn-primary", href: H.ctaPrimary.href }, cta);
     el("span", null, a1, H.ctaPrimary.label);
     icon("down", a1);
     el("a", { "class": "btn btn-ghost", href: H.ctaSecondary.href }, cta, H.ctaSecondary.label);
-    if (H.stats) {
-      var counts = { nodes: Object.keys(N).length, services: M.services.length, hosts: Object.keys(HOSTS).length };
-      var dl = el("dl", { "class": "hero-stats" }, box);
-      H.stats.forEach(function (st) {
-        var row = el("div", null, dl);
-        el("dt", null, row, st.label);
-        el("dd", null, row, st.count ? String(counts[st.count]) : st.value);
-      });
-    }
 
-    var O = H.orbit, art = $("#orbit");
-    art.setAttribute("aria-label", O.label);
-    el("div", { "class": "orb-glow", "aria-hidden": "true" }, art);
-    var rings = [{ items: O.outer, cls: "ring-outer" }, { items: O.inner, cls: "ring-inner" }];
-    rings.forEach(function (r) {
-      var ring = el("div", { "class": "ring " + r.cls, "aria-hidden": "true" }, art);
-      el("span", { "class": "ring-line" }, ring);
-      el("span", { "class": "ring-packet" }, ring);
-      r.items.forEach(function (it, i) {
-        var a = (360 / r.items.length) * i - 90;
-        var slot = el("span", { "class": "orb-slot", style: "--a:" + a + "deg" }, ring);
-        var chip = el("span", { "class": "orb-chip", style: "--c:" + tv(it.tone) }, slot);
-        var ic = el("span", { "class": "orb-ic" }, chip);
-        icon(it.icon, ic);
-        el("span", { "class": "orb-lb" }, chip, it.label);
-      });
-    });
-    var core = el("div", { "class": "orb-core", "aria-hidden": "true" }, art);
-    icon(O.center.icon, core);
-    el("span", null, core, O.center.label);
-    var list = el("ul", { "class": "vh" }, art);
-    O.inner.concat(O.outer).forEach(function (it) { el("li", null, list, it.label); });
-    if (O.innerLabel) {
-      var key = el("div", { "class": "orb-key", "aria-hidden": "true" }, art.parentNode);
-      el("span", { "class": "ok-in" }, key, O.innerLabel);
-      el("span", { "class": "ok-out" }, key, O.outerLabel);
+    var fig = $("#hero-figure");
+    buildStack(fig, { links: true, label: H.figure });
+    var cap = el("figcaption", { "aria-hidden": "true" }, fig);
+    el("span", null, cap, H.figureTag);
+    el("span", null, cap, H.figureHint);
+  }
+
+  /* ---------- the isometric stack ----------
+     One plate per layer of DATA.page.layers, drawn top to bottom. A plate is
+     a unit square (u, v from -1 to 1) projected at 2:1. */
+  var ISO = { w: 640, cx: 268, hw: 206, hh: 103, gap: 84, top: 112, th: 9 };
+  function iso(u, v, z) { return [(ISO.cx + (u - v) * ISO.hw / 2).toFixed(1), ((u + v) * ISO.hh / 2 - (z || 0)).toFixed(1)]; }
+  function poly(parent, cls, pts) { return sv("path", { "class": cls, d: "M" + pts.map(function (p) { return p.join(" "); }).join("L") + "Z" }, parent); }
+  function prism(parent, u, v, du, dv, z, h) {
+    var u2 = u + du, v2 = v + dv, g = sv("g", { "class": "bx" }, parent);
+    poly(g, "f-l", [iso(u, v2, z), iso(u2, v2, z), iso(u2, v2, z + h), iso(u, v2, z + h)]);
+    poly(g, "f-r", [iso(u2, v, z), iso(u2, v2, z), iso(u2, v2, z + h), iso(u2, v, z + h)]);
+    poly(g, "f-t", [iso(u, v, z + h), iso(u2, v, z + h), iso(u2, v2, z + h), iso(u, v2, z + h)]);
+    return g;
+  }
+  var SHAPES = {
+    rings: function (g) {
+      [0.72, 0.5, 0.28].forEach(function (r) { sv("ellipse", { "class": "ln", cx: ISO.cx, cy: 0, rx: r * ISO.hw * 0.707, ry: r * ISO.hh * 0.707 }, g); });
+      prism(g, -0.1, -0.1, 0.2, 0.2, 0, 16);
+      prism(g, -0.68, 0.42, 0.2, 0.2, 0, 9);
+      prism(g, 0.46, -0.66, 0.2, 0.2, 0, 9);
+    },
+    gate: function (g) {
+      prism(g, -0.8, -0.8, 1.6, 0.16, 0, 8);
+      prism(g, -0.8, -0.8, 0.16, 1.6, 0, 8);
+      prism(g, 0.06, 0.06, 0.7, 0.7, 0, 8);
+      prism(g, 0.23, 0.23, 0.36, 0.36, 8, 14);
+    },
+    tiles: function (g) {
+      [[-0.72, -0.72, 12], [-0.72, 0.12, 7], [0.12, -0.72, 7], [0.12, 0.12, 12]].forEach(function (t) { prism(g, t[0], t[1], 0.6, 0.6, 0, t[2]); });
+    },
+    bars: function (g) {
+      [12, 20, 15, 28, 22, 34, 26].forEach(function (h, i) { prism(g, -0.02 + i * 0.13, 0.76 - i * 0.13, 0.1, 0.1, 0, h); });
+    },
+    cubes: function (g) {
+      for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) prism(g, -0.72 + a * 0.52, -0.72 + b * 0.52, 0.38, 0.38, 0, 8 + ((a * 2 + b * 3) % 4) * 4);
+    },
+    slabs: function (g) {
+      for (var a = 0; a < 4; a++) prism(g, -0.74 + a * 0.39, -0.74, 0.29, 1.48, 0, 15);
     }
+  };
+  function buildStack(box, o) {
+    var items = P.layers.items, n = items.length;
+    var H = ISO.top + ISO.gap * (n - 1) + ISO.hh + ISO.th + 10, W = o.links ? ISO.w : ISO.cx * 2;
+    var s = sv("svg", { "class": "iso", viewBox: "0 0 " + W + " " + H, role: o.links ? "group" : null, "aria-label": o.links ? o.label : null, "aria-hidden": o.links ? null : "true" }, box);
+    var mid = (n - 1) / 2, layers = [];
+    /* bottom plate first, so the upper ones cover it */
+    for (var i = n - 1; i >= 0; i--) (function (i) {
+      var it = items[i], y = ISO.top + i * ISO.gap;
+      var at = sv("g", { transform: "translate(0 " + y + ")" }, s);
+      var g = sv(o.links ? "a" : "g", { "class": "ly", href: o.links ? "#layer-" + it.id : null, "aria-label": o.links ? it.title : null, style: "--c:" + tv(it.tone) + ";--from:" + ((mid - i) * ISO.gap * 0.72).toFixed(0) + "px;--i:" + (n - 1 - i) }, at);
+      var lift = sv("g", { "class": "ly-lift" }, g);
+      if (i < n - 1) [[-1, 1], [1, 1], [1, -1]].forEach(function (c, k) {
+        var p = iso(c[0], c[1]);
+        sv("line", { "class": "wire" + (k === 1 ? " wire-mid" : ""), x1: p[0], y1: +p[1] + ISO.th, x2: p[0], y2: +p[1] + ISO.gap }, at).parentNode.insertBefore(at.lastChild, g);
+      });
+      poly(lift, "pl-side", [iso(-1, 1), iso(1, 1), iso(1, -1), iso(1, -1, -ISO.th), iso(1, 1, -ISO.th), iso(-1, 1, -ISO.th)]);
+      poly(lift, "pl-top", [iso(-1, -1), iso(1, -1), iso(1, 1), iso(-1, 1)]);
+      var grid = "";
+      [-0.5, 0, 0.5].forEach(function (t) { grid += "M" + iso(t, -1).join(" ") + "L" + iso(t, 1).join(" ") + "M" + iso(-1, t).join(" ") + "L" + iso(1, t).join(" "); });
+      sv("path", { "class": "pl-grid", d: grid }, lift);
+      SHAPES[it.shape](lift);
+      if (o.links) {
+        var e = iso(1, -1);
+        sv("path", { "class": "lead", d: "M" + (+e[0] + 6) + " " + e[1] + "H" + (+e[0] + 34) }, lift);
+        sv("circle", { "class": "lead-dot", cx: +e[0] + 6, cy: e[1], r: 2.5 }, lift);
+        sv("text", { "class": "ly-n", x: +e[0] + 42, y: -4 }, lift).textContent = "0" + (i + 1);
+        sv("text", { "class": "ly-t", x: +e[0] + 42, y: 12 }, lift).textContent = it.short || it.title;
+        sv("rect", { "class": "ly-hit", x: +e[0], y: -24, width: W - e[0], height: 48 }, lift);
+      }
+      layers[i] = g;
+    })(i);
+    return layers;
   }
 
   function renderMapIntro() {
     var D = P.mapHead;
     secHead($("#map-head"), D, "map-h");
     var ol = $("#guide");
-    if (!D.guide) { ol.hidden = true; return; }
     ol.setAttribute("aria-label", D.guideLabel);
     D.guide.forEach(function (g, i) {
-      var li = el("li", { "class": "guide-it" }, ol);
+      var li = el("li", null, ol);
       el("span", { "class": "guide-n", "aria-hidden": "true" }, li, String(i + 1));
       var tx = el("div", null, li);
       el("b", null, tx, g.title);
@@ -1824,51 +594,91 @@ const DATA = {
     });
   }
 
-  function renderPrinciples() {
-    var D = P.principles;
-    secHead($("#principles-head"), D, "principles-h");
-    var ol = $("#principles-list");
+  function renderLayers() {
+    var D = P.layers;
+    secHead($("#stack-head"), D, "stack-h");
+    var plates = buildStack($("#stack-figure"), {}), list = $("#stack-list"), rows = [];
     D.items.forEach(function (it, i) {
-      var li = el("li", { "class": "pcard reveal", style: "--i:" + i }, ol);
-      var top = el("div", { "class": "pcard-top" }, li);
-      var ic = el("span", { "class": "pcard-ic" }, top);
-      icon(it.icon, ic);
-      el("span", { "class": "pcard-n", "aria-hidden": "true" }, top, String(i + 1).padStart(2, "0"));
+      var row = el("section", { "class": "layer", id: "layer-" + it.id, style: "--c:" + tv(it.tone), "aria-labelledby": "layer-h-" + it.id }, list);
+      el("span", { "class": "layer-n", "aria-hidden": "true" }, row, "0" + (i + 1));
+      var b = el("div", { "class": "layer-b" }, row);
+      el("h3", { id: "layer-h-" + it.id }, b, it.title);
+      el("p", null, b, it.text);
+      var dl = el("dl", null, b);
+      it.items.forEach(function (x) {
+        var r = el("div", null, dl);
+        el("dt", null, r, x[0]);
+        el("dd", null, r, x[1]);
+      });
+      rows.push(row);
+    });
+    /* the drawing follows the layer being read */
+    var current = -1, queued = false;
+    function sync() {
+      queued = false;
+      var y = window.innerHeight * 0.45, best = 0;
+      rows.forEach(function (r, i) { if (r.getBoundingClientRect().top <= y) best = i; });
+      if (best === current) return;
+      current = best;
+      rows.forEach(function (r, i) { r.classList.toggle("is-on", i === best); plates[i].classList.toggle("is-on", i === best); });
+    }
+    function queue() { if (!queued) { queued = true; window.requestAnimationFrame(sync); } }
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    sync();
+  }
+
+  function renderRoutine() {
+    var D = P.routine;
+    secHead($("#routine-head"), D, "routine-h");
+    D.items.forEach(function (it, i) {
+      var li = el("li", { "class": "reveal", style: "--i:" + i + ";--c:" + tv(it.tone) }, $("#routine-list"));
+      icon(it.icon, el("span", { "class": "rt-ic", "aria-hidden": "true" }, li));
       el("h3", null, li, it.title);
       el("p", null, li, it.text);
     });
   }
 
-  function renderStack() {
-    var D = P.stack;
-    secHead($("#stack-head"), D, "stack-h");
-    var grid = $("#stack-grid");
-    D.groups.forEach(function (g, i) {
-      var card = el("section", { "class": "scard reveal", style: "--i:" + i + ";--c:" + tv(g.tone), "aria-labelledby": "stack-g" + i }, grid);
-      var h = el("div", { "class": "scard-h" }, card);
-      var ic = el("span", { "class": "scard-ic" }, h);
-      icon(g.icon, ic);
-      el("h3", { id: "stack-g" + i }, h, g.title);
-      var dl = el("dl", null, card);
-      g.items.forEach(function (it) {
-        var row = el("div", null, dl);
-        el("dt", null, row, it[0]);
-        el("dd", null, row, it[1]);
-      });
+  function renderPrinciples() {
+    var D = P.principles;
+    secHead($("#principles-head"), D, "principles-h");
+    D.items.forEach(function (it, i) {
+      var li = el("li", { "class": "reveal" }, $("#principles-list"));
+      el("span", { "class": "pr-n", "aria-hidden": "true" }, li, "0" + (i + 1));
+      el("h3", null, li, it.title);
+      el("p", null, li, it.text);
     });
   }
 
   function renderFooter() {
-    var f = $("#foot");
-    var line = el("p", { "class": "foot-main" }, f);
-    el("span", null, line, P.footer.copyright.replace("{year}", new Date().getFullYear()));
-    el("a", { href: "https://" + DATA.site.home + "/" }, line, P.footer.owner);
-    el("p", { "class": "foot-note" }, f, P.footer.note);
-    if (P.footer.top) {
-      var top = el("a", { "class": "foot-top", href: "#top" }, f);
-      el("span", null, top, P.footer.top);
-      icon("down", top);
-    }
+    var D = P.footer, f = $("#foot"), top = el("div", { "class": "foot-top" }, f);
+    el("p", { "class": "kicker" }, top, D.eyebrow);
+    lines(el("p", { "class": "foot-title" }, top), D.title);
+    el("p", { "class": "foot-by" }, top, D.by);
+    var cta = el("div", { "class": "cta" }, top);
+    icon("out", el("a", { "class": "btn btn-primary", href: D.cta.href }, cta, D.cta.label));
+    el("a", { "class": "btn btn-ghost", href: D.ctaSecondary.href }, cta, D.ctaSecondary.label);
+    var base = el("div", { "class": "foot-base" }, f), own = el("p", null, base);
+    el("span", null, own, D.copyright.replace("{year}", new Date().getFullYear()));
+    el("a", { href: "https://" + DATA.site.home + "/" }, own, D.owner);
+    el("p", null, base, D.note);
+    var up = el("a", { "class": "foot-up", href: "#top" }, base);
+    el("span", null, up, D.top);
+    icon("down", up);
+  }
+
+  /* current section in the navbar */
+  function setupNavSpy() {
+    if (!("IntersectionObserver" in window)) return;
+    var links = {};
+    Array.prototype.forEach.call(doc.querySelectorAll('#nav a[href^="#"]'), function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) {
+        var a = links[e.target.id];
+        if (e.isIntersecting) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      });
+    }, { rootMargin: "-45% 0px -54% 0px" });
+    Object.keys(links).forEach(function (id) { io.observe(doc.getElementById(id)); });
   }
 
   /* Header state is shared by restored scroll positions and user scrolling. */
@@ -1930,13 +740,11 @@ const DATA = {
     Array.prototype.forEach.call(items, function (n) { io.observe(n); });
   }
 
-  /* hero animation only while visible */
+  /* the drawing in the hero rests while off screen */
   function setupHeroPause() {
-    var art = $("#orbit");
+    var fig = $("#hero-figure");
     if (!("IntersectionObserver" in window)) return;
-    new IntersectionObserver(function (en) {
-      art.classList.toggle("offscreen", !en[0].isIntersecting);
-    }).observe(art);
+    new IntersectionObserver(function (en) { fig.classList.toggle("offscreen", !en[0].isIntersecting); }).observe(fig);
   }
 
   /* =================================================================== */
@@ -2079,13 +887,13 @@ const DATA = {
 
     M.zones.forEach(function (z, i) {
       var g = sv("g", { "class": "zone z-" + z.id, style: "--d:" + (i * 90) + "ms", "aria-hidden": "true" }, L.zones);
-      sv("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 26 }, g);
+      sv("rect", { x: z.x, y: z.y, width: z.w, height: z.h }, g);
       sv("text", { "class": "zlabel", x: z.label[0], y: z.label[1], "text-anchor": z.label[2] }, g).textContent = TX.zones[z.id];
     });
 
     M.groups.forEach(function (gd, i) {
       var g = sv("g", { "class": "grp " + gd.cls, "data-id": gd.id, tabindex: "0", role: "button", style: "--d:" + (180 + i * 70) + "ms;--nc:" + tv(gd.tone) }, L.groups);
-      sv("rect", { "class": "box", x: gd.x, y: gd.y, width: gd.w, height: gd.h, rx: gd.cls === "g-out" ? 26 : 20 }, g);
+      sv("rect", { "class": "box", x: gd.x, y: gd.y, width: gd.w, height: gd.h }, g);
       if (gd.label) sv("text", { "class": gd.cls === "g-out" ? "zlabel" : "glabel", x: gd.label[0], y: gd.label[1], "text-anchor": gd.label[2] }, g).textContent = nm(gd.id);
       if (gd.sub && nsub(gd.id)) sv("text", { "class": "gsub", x: gd.sub[0], y: gd.sub[1], "text-anchor": gd.sub[2] }, g).textContent = nsub(gd.id);
       g.setAttribute("aria-label", nm(gd.id) + (nsub(gd.id) ? ": " + nsub(gd.id) : ""));
@@ -2111,7 +919,7 @@ const DATA = {
       if (e.label && txt) {
         var w = Math.max(28, txt.length * 6.4 + 14);
         var lg = sv("g", { "class": "elabel t-" + e.type, style: "--d:" + (1500 + i * 20) + "ms" }, L.labels);
-        sv("rect", { x: e.label[0] - w / 2, y: e.label[1] - 9, width: w, height: 18, rx: 9 }, lg);
+        sv("rect", { x: e.label[0] - w / 2, y: e.label[1] - 9, width: w, height: 18 }, lg);
         sv("text", { x: e.label[0], y: e.label[1] + 3.8, "text-anchor": "middle" }, lg).textContent = txt;
         labelEl[e.id] = lg;
       }
@@ -2119,7 +927,7 @@ const DATA = {
 
     var R = M.router;
     var rg = sv("g", { "class": "router", "data-id": R.id, tabindex: "0", role: "button", style: "--d:300ms;--nc:" + tv(R.tone) }, L.router);
-    sv("rect", { "class": "bar", x: R.x, y: R.y, width: R.w, height: R.h, rx: 16 }, rg);
+    sv("rect", { "class": "bar", x: R.x, y: R.y, width: R.w, height: R.h }, rg);
     icon(R.icon, rg, { x: R.label[0] - 150, y: R.y + 13, width: 24, height: 24, "class": "router-ic" });
     sv("text", { "class": "rname", x: R.label[0] - 118, y: R.label[1] + 1 }, rg).textContent = nm(R.id);
     sv("text", { "class": "rsub", x: R.label[0] - 118, y: R.sub[1] + 2 }, rg).textContent = nsub(R.id);
@@ -2128,7 +936,7 @@ const DATA = {
 
     var bl = nm(BUS.id), bw = bl.length * 6.6 + 18;
     var blg = sv("g", { "class": "elabel t-lan", style: "--d:1500ms" }, L.labels);
-    sv("rect", { x: BUS.label[0] - bw / 2, y: BUS.label[1] - 10, width: bw, height: 20, rx: 10 }, blg);
+    sv("rect", { x: BUS.label[0] - bw / 2, y: BUS.label[1] - 10, width: bw, height: 20 }, blg);
     sv("text", { x: BUS.label[0], y: BUS.label[1] + 4, "text-anchor": "middle" }, blg).textContent = bl;
     labelEl[BUS.id] = blg;
 
@@ -2140,10 +948,10 @@ const DATA = {
         "aria-label": U.nodeAria.replace("{name}", nm(n.id)).replace("{sub}", nsub(n.id) + (n.state !== "active" ? ", " + TX.statesShort[n.state] : ""))
       }, L.nodes);
       var lift = sv("g", { "class": "lift" }, g);
-      sv("rect", { "class": "halo", x: n.x - 5, y: n.y - 5, width: n.w + 10, height: n.h + 10, rx: 18 }, lift);
-      sv("rect", { "class": "card", x: n.x, y: n.y, width: n.w, height: n.h, rx: 14 }, lift);
+      sv("rect", { "class": "halo", x: n.x - 5, y: n.y - 5, width: n.w + 10, height: n.h + 10 }, lift);
+      sv("rect", { "class": "card", x: n.x, y: n.y, width: n.w, height: n.h }, lift);
       var ib = 30, iy = n.y + (n.h - ib) / 2;
-      sv("rect", { "class": "icbg", x: n.x + 9, y: iy, width: ib, height: ib, rx: 10 }, lift);
+      sv("rect", { "class": "icbg", x: n.x + 9, y: iy, width: ib, height: ib }, lift);
       icon(n.icon, lift, { "class": "ic", x: n.x + 15, y: iy + 6, width: 18, height: 18 });
       var t1 = sv("text", { "class": "nm", x: n.x + 47, y: n.y + n.h / 2 - 2, "font-size": "13.5" }, lift);
       t1.textContent = nshort(n.id);
@@ -2208,6 +1016,7 @@ const DATA = {
   var tagBoxes = [];
   /* a host's tag sits just before the host's own name, so it reads "depends on · hosting  Hypervisor" */
   function groupTagAt(id) {
+    if (N[id].tag) return N[id].tag;
     var n = N[id], t = nodeEl[id] && nodeEl[id].querySelector(".glabel");
     if (t && n.label && n.label[2] === "end") {
       try { var b = t.getBBox(); if (b.width) return [b.x - 10, n.label[1] - 4]; } catch (e) { /* not rendered */ }
@@ -2227,7 +1036,7 @@ const DATA = {
       x = alignEnd ? hit.x - (hit.w + w) / 2 - 8 : hit.x + (hit.w + w) / 2 + 8;
     }
     tagBoxes.push({ x: x, y: y, w: w });
-    sv("rect", { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 11 }, g);
+    sv("rect", { x: x - w / 2, y: y - 11, width: w, height: 22 }, g);
     var t = sv("text", { x: x, y: y + 4, "text-anchor": "middle" }, g);
     var a = sv("tspan", { "class": "k" }, t); a.textContent = k;
     if (rel) { var b = sv("tspan", null, t); b.textContent = " · " + rel; }
@@ -2237,7 +1046,7 @@ const DATA = {
   function ripple(id, bad) {
     var n = N[id];
     if (!n || n.kind === "lan") return;
-    sv("rect", { "class": "ripple" + (bad ? " bad" : ""), x: n.x - 4, y: n.y - 4, width: n.w + 8, height: n.h + 8, rx: n.kind === "node" ? 17 : 22 }, L.tags);
+    sv("rect", { "class": "ripple" + (bad ? " bad" : ""), x: n.x - 4, y: n.y - 4, width: n.w + 8, height: n.h + 8 }, L.tags);
   }
   /* numbered badge on the map, matching the numbered step under it */
   function stepBadge(id, n, last, delay) {
@@ -2276,7 +1085,7 @@ const DATA = {
     svg.classList.toggle("svg-sel", sel);
     svg.classList.toggle("svg-idle", !sel);
     if (routes.length) {
-      var s = SV[S.svc], delay = 120, usesLan = false;
+      var s = SV[S.svc], delay = 120, usesLan = false, tagged = {};
       routes.forEach(function (r) {
         var x = expandRoute(r);
         x.nodes.forEach(function (id) { mark(id, "on"); if (id === BUS.id) usesLan = true; });
@@ -2287,7 +1096,7 @@ const DATA = {
           allSegs = allSegs.concat(tr.segs);
           delay = tr.end + 80;
         });
-        if (routes.length === 1) x.nodes.forEach(function (id, i) { stepBadge(id, i + 1, i === x.nodes.length - 1, startDelay + i * 140); });
+        if (routes.length === 1 && !r.fan) x.nodes.forEach(function (id, i) { stepBadge(id, i + 1, i === x.nodes.length - 1, startDelay + i * 140); });
         tracks.push({ segs: allSegs, total: allSegs.reduce(function (a, b) { return a + b.len; }, 0), offset: startDelay / 1000, planned: r.state === "planned" });
         if (S.route === "all") delay = 120 + tracks.length * 140;
         routeNeeds(s, r).forEach(function (nd) {
@@ -2300,7 +1109,9 @@ const DATA = {
           var rel = nd.host ? U.hostRel : TX.needs[nd.rel];
           var at = nd.at || (n.kind === "group" ? groupTagAt(nd.node) : (n.y < 140 ? [n.x + n.w / 2, n.y + n.h + 13] : [n.x + n.w / 2, n.y - 13]));
           if (!nd.host) ripple(nd.node, false);
-          depTag(at[0], at[1], rel, !nd.at && n.kind === "group");
+          /* variants shown together may share a dependency: one tag is enough */
+          if (!tagged[nd.node]) depTag(at[0], at[1], rel, !nd.at && n.kind === "group");
+          tagged[nd.node] = true;
         });
       });
       busEl.classList.toggle("on", usesLan);
@@ -2525,7 +1336,7 @@ const DATA = {
       routeNeeds(s, r).forEach(function (n) { if (!seenN[n.node]) { seenN[n.node] = true; nDeps++; } });
     });
     var meta = el("p", { "class": "cap-meta" }, c);
-    if (rs.length === 1) el("span", { "class": "cm-steps" }, meta, U.countSteps.replace("{n}", nSteps));
+    if (rs.length === 1 && !rs[0].fan) el("span", { "class": "cm-steps" }, meta, U.countSteps.replace("{n}", nSteps));
     if (nDeps) el("span", { "class": "cm-deps" }, meta, (nDeps === 1 ? U.countDeps[0] : U.countDeps[1]).replace("{n}", nDeps));
     if (!meta.firstChild) meta.remove();
     if (s.routes.length > 1) {
@@ -2591,9 +1402,9 @@ const DATA = {
         var st = el("span", { "class": "sc-st" + (r.state === "planned" ? " planned" : "") }, lab, TX.statesShort[r.state]);
         st.style.setProperty("--sc", stv(r.state));
       }
-      var ol = el("ol", { "class": "steps-list" }, blk);
+      var ol = el(r.fan ? "ul" : "ol", { "class": "steps-list" + (r.fan ? " fan" : "") }, blk);
       var ids = expandRoute(r).nodes;
-      ids.forEach(function (id, i) { stepCard(ol, id, null, false, routes.length === 1 ? i + 1 : null, i === ids.length - 1); });
+      ids.forEach(function (id, i) { stepCard(ol, id, null, false, routes.length === 1 && !r.fan ? i + 1 : null, !r.fan && i === ids.length - 1); });
     });
     var needs = [], seen = {};
     routes.forEach(function (r) { routeNeeds(s, r).forEach(function (n) { if (!seen[n.node]) { seen[n.node] = true; needs.push(n); } }); });
@@ -2612,7 +1423,7 @@ const DATA = {
       var s = SV[S.svc], parts = [svcText(S.svc).name + "."];
       currentRoutes().forEach(function (r) {
         var names = expandRoute(r).nodes.map(nm);
-        parts.push((s.routes.length > 1 ? routeLabel(S.svc, r.id) : U.path) + (r.state !== "active" ? " (" + TX.statesShort[r.state] + ")" : "") + ": " + names.join(U.then) + ".");
+        parts.push((s.routes.length > 1 ? routeLabel(S.svc, r.id) : U.path) + (r.state !== "active" ? " (" + TX.statesShort[r.state] + ")" : "") + ": " + names.join(r.fan ? ", " : U.then) + ".");
       });
       var needs = [], seen = {};
       currentRoutes().forEach(function (r) { routeNeeds(s, r).forEach(function (n) { if (!seen[n.node]) { seen[n.node] = true; needs.push(nm(n.node)); } }); });
@@ -2673,7 +1484,7 @@ const DATA = {
     lg.textContent = "";
     var g1 = el("div", { "class": "lg-grp" }, lg);
     el("b", null, g1, U.legendTypes);
-    var dash = { vpn: null, web: null, lan: null, dns: "1 5", backup: "10 4 2 4" };
+    var dash = { vpn: null, web: null, lan: null, dns: "1 5", backup: "10 4 2 4", watch: "4 4" };
     M.edgeTypes.forEach(function (t) {
       var s = el("span", { "class": "lg" }, g1);
       var g = sv("svg", { viewBox: "0 0 34 10", "aria-hidden": "true" }, s);
@@ -2898,7 +1709,8 @@ const DATA = {
   $("#pick-h").textContent = U.pickTitle;
   $("#pick-p").textContent = U.pickHint;
   renderPrinciples();
-  renderStack();
+  renderLayers();
+  renderRoutine();
   renderFooter();
   renderTheme();
 
@@ -2912,6 +1724,7 @@ const DATA = {
   update(false);
   setPaused(false);
   setupReveal();
+  setupNavSpy();
   setupHeroPause();
 
   onMq(mqRM, function () {
