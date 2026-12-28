@@ -185,7 +185,7 @@ const DATA = {
     routes: "Variants",
     then: ", then ",
     mapTitle: "Map of the homelab",
-    mapDesc: "A simplified diagram of client devices, cloud services, an ISP router, a hypervisor and storage systems. Deployment routes and access controls are omitted.",
+    mapDesc: "A simplified diagram of client devices, cloud services, an ISP router, two hypervisors and storage systems. Deployment routes and access controls are omitted.",
     nodeAria: "{name}: {sub}. Press Enter for details.",
     hint: "Zoom in for labels and drag sideways to pan. The steps below open any component too."
   },
@@ -200,17 +200,17 @@ const DATA = {
     ],
     groups: [
       { id: "away", cls: "g-out", x: 16, y: 10, w: 236, h: 204, icon: "users", tone: "vpn", label: [30, 31, "start"] },
-      { id: "hyp", cls: "g-hyp", x: 36, y: 346, w: 770, h: 362, icon: "server", tone: "lan", label: [780, 681, "end"], sub: [780, 698, "end"], host: true },
-      { id: "nas", cls: "g-nas", x: 822, y: 346, w: 372, h: 362, icon: "disk", tone: "backup", label: [1178, 420, "end"], sub: [1178, 437, "end"], tag: [1178, 464], host: true },
-      { id: "hyp2", cls: "g-hyp", x: 1208, y: 346, w: 162, h: 232, icon: "server", tone: "lan", label: [1360, 551, "end"], sub: [1360, 568, "end"], tag: [1360, 368], host: true }
+      { id: "hyp", cls: "g-hyp", x: 36, y: 346, w: 762, h: 362, icon: "server", tone: "lan", label: [780, 681, "end"], sub: [780, 698, "end"], host: true },
+      { id: "nas", cls: "g-nas", x: 812, y: 346, w: 362, h: 362, icon: "disk", tone: "backup", label: [1162, 420, "end"], sub: [1162, 437, "end"], tag: [1162, 464], host: true },
+      { id: "hyp2", cls: "g-hyp", x: 1188, y: 346, w: 180, h: 272, icon: "server", tone: "lan", label: [1358, 577, "end"], sub: [1358, 594, "end"], tag: [1350, 618], host: true }
     ],
     router: { id: "router", x: 16, y: 240, w: 1368, h: 50, label: [1100, 262], sub: [1100, 280], icon: "router", tone: "lan" },
-    bus: { id: "lan", y: 752, x1: 48, x2: 1000, label: [600, 752], tone: "lan" },
+    bus: { id: "lan", y: 752, x1: 48, x2: 984, label: [600, 752], tone: "lan" },
     nodes: [
       { id: "phone", parent: "away", x: 36, y: 46, w: 196, h: 56, icon: "phone", tone: "vpn", state: "active" },
       { id: "laptop", parent: "away", x: 36, y: 146, w: 196, h: 56, icon: "laptop", tone: "vpn", state: "active" },
-      { id: "vps", x: 290, y: 46, w: 150, h: 56, icon: "vps", tone: "vpn", state: "active" },
-      { id: "mesh", x: 290, y: 146, w: 150, h: 56, icon: "mesh", tone: "vpn", state: "active" },
+      { id: "vps", x: 284, y: 46, w: 162, h: 56, icon: "vps", tone: "vpn", state: "active" },
+      { id: "mesh", x: 284, y: 146, w: 162, h: 56, icon: "mesh", tone: "vpn", state: "active" },
       { id: "ca", x: 462, y: 46, w: 166, h: 56, icon: "lock", tone: "dns", state: "active" },
       { id: "dns", x: 670, y: 46, w: 150, h: 56, icon: "globe", tone: "dns", state: "active" },
       { id: "offsite", x: 1205, y: 146, w: 160, h: 56, icon: "cloud", tone: "backup", state: "active" },
@@ -228,46 +228,46 @@ const DATA = {
       { id: "gate", parent: "hyp", x: 434, y: 595, w: 162, h: 60, icon: "shield", tone: "web", state: "active" },
       { id: "dash", parent: "hyp", x: 618, y: 595, w: 162, h: 60, icon: "grid", tone: "web", state: "active" },
 
-      { id: "photos", parent: "nas", x: 840, y: 395, w: 160, h: 60, icon: "photo", tone: "web", state: "active" },
-      { id: "appdata", parent: "nas", x: 840, y: 495, w: 160, h: 60, icon: "disk", tone: "web", state: "active" },
-      { id: "guests", parent: "nas", x: 1018, y: 495, w: 160, h: 60, icon: "server", tone: "backup", state: "active" },
-      { id: "shares", parent: "nas", x: 840, y: 595, w: 160, h: 60, icon: "folder", tone: "web", state: "active" },
-      { id: "snaps", parent: "nas", x: 1018, y: 595, w: 160, h: 60, icon: "backup", tone: "backup", state: "active" },
-      { id: "agentvm", parent: "hyp2", x: 1218, y: 395, w: 142, h: 60, icon: "terminal", tone: "vpn", state: "active" },
-      { id: "screens", parent: "hyp2", x: 1218, y: 470, w: 142, h: 60, icon: "screen", tone: "vpn", state: "ondemand" },
-      { id: "replica", x: 1222, y: 595, w: 146, h: 60, icon: "disk", tone: "backup", state: "planned" }
+      { id: "photos", parent: "nas", x: 824, y: 395, w: 160, h: 60, icon: "photo", tone: "web", state: "active" },
+      { id: "appdata", parent: "nas", x: 824, y: 495, w: 160, h: 60, icon: "disk", tone: "web", state: "active" },
+      { id: "guests", parent: "nas", x: 1002, y: 495, w: 160, h: 60, icon: "server", tone: "backup", state: "active" },
+      { id: "shares", parent: "nas", x: 824, y: 595, w: 160, h: 60, icon: "folder", tone: "web", state: "active" },
+      { id: "snaps", parent: "nas", x: 1002, y: 595, w: 160, h: 60, icon: "backup", tone: "backup", state: "active" },
+      { id: "agentvm", parent: "hyp2", x: 1198, y: 395, w: 160, h: 60, icon: "terminal", tone: "vpn", state: "active" },
+      { id: "screens", parent: "hyp2", x: 1198, y: 495, w: 160, h: 60, icon: "screen", tone: "vpn", state: "ondemand" },
+      { id: "replica", x: 1198, y: 648, w: 160, h: 60, icon: "disk", tone: "backup", state: "planned" }
     ],
     edges: [
       { id: "e_away_dns", type: "dns", from: "away", to: "dns", both: true, pts: [[252, 34], [745, 34], [745, 46]], label: [380, 34] },
       { id: "e_away_vpn", type: "vpn", from: "away", to: "vpngw", pts: [[120, 214], [120, 395]], label: [120, 334] },
       { id: "e_vpn_lan", type: "lan", from: "vpngw", to: "lan", pts: [[60, 440], [48, 440], [48, 752]] },
-      { id: "e_laptop_mesh", type: "vpn", from: "laptop", to: "mesh", pts: [[232, 174], [290, 174]] },
+      { id: "e_laptop_mesh", type: "vpn", from: "laptop", to: "mesh", pts: [[232, 174], [284, 174]] },
       { id: "e_vps_mesh", type: "vpn", from: "vps", to: "mesh", both: true, pts: [[365, 102], [365, 146]], label: [404, 124] },
       { id: "e_mesh_node", type: "vpn", from: "mesh", to: "meshnode", pts: [[365, 202], [365, 395]], label: [365, 334] },
-      { id: "e_mesh_agentvm", type: "vpn", from: "mesh", to: "agentvm", pts: [[440, 186], [452, 186], [452, 232], [1289, 232], [1289, 395]], label: [1289, 334] },
-      { id: "e_agentvm_screens", type: "vpn", from: "agentvm", to: "screens", pts: [[1289, 455], [1289, 470]] },
+      { id: "e_mesh_agentvm", type: "vpn", from: "mesh", to: "agentvm", pts: [[446, 186], [458, 186], [458, 227], [1278, 227], [1278, 395]], label: [1278, 334] },
+      { id: "e_agentvm_screens", type: "vpn", from: "agentvm", to: "screens", pts: [[1278, 455], [1278, 495]] },
       { id: "e_node_lan", type: "lan", from: "meshnode", to: "lan", pts: [[250, 440], [241, 440], [241, 752]] },
       { id: "e_ddns_dns", type: "dns", from: "ddns", to: "dns", pts: [[740, 395], [740, 102]], label: [740, 334] },
       { id: "e_proxy_ca", type: "dns", from: "proxy", to: "ca", pts: [[545, 395], [545, 102]], label: [545, 172] },
-      { id: "e_proxy_dns", type: "dns", from: "proxy", to: "dns", pts: [[580, 395], [580, 224], [690, 224], [690, 102]], label: [690, 172] },
+      { id: "e_proxy_dns", type: "dns", from: "proxy", to: "dns", pts: [[580, 395], [580, 200], [690, 200], [690, 102]], label: [690, 172] },
       { id: "e_ca_dns", type: "dns", from: "ca", to: "dns", both: true, pts: [[628, 74], [670, 74]] },
       { id: "e_proxy_idp", type: "web", from: "proxy", to: "idp", pts: [[515, 455], [515, 495]] },
       { id: "e_brain_idp", type: "web", from: "brain", to: "idp", pts: [[412, 525], [434, 525]] },
       { id: "e_cloud_idp", type: "web", from: "cloud", to: "idp", pts: [[618, 525], [596, 525]] },
-      { id: "e_photos_idp", type: "web", from: "photos", to: "idp", pts: [[840, 425], [793, 425], [793, 475], [556, 475], [556, 495]], label: [690, 475] },
+      { id: "e_photos_idp", type: "web", from: "photos", to: "idp", pts: [[824, 425], [789, 425], [789, 475], [556, 475], [556, 495]], label: [690, 475] },
       { id: "e_metrics_idp", type: "web", from: "metrics", to: "idp", pts: [[142, 595], [142, 575], [474, 575], [474, 555]] },
       { id: "e_gate_idp", type: "web", from: "gate", to: "idp", pts: [[515, 595], [515, 555]] },
       { id: "e_dash_gate", type: "web", from: "dash", to: "gate", pts: [[618, 625], [596, 625]] },
       { id: "e_uptime_gate", type: "web", from: "uptime", to: "gate", pts: [[412, 625], [434, 625]] },
       { id: "e_metrics_lan", type: "watch", from: "metrics", to: "lan", pts: [[142, 655], [142, 752]], label: [142, 726] },
       { id: "e_uptime_lan", type: "watch", from: "uptime", to: "lan", pts: [[331, 655], [331, 752]], label: [331, 726] },
-      { id: "e_cloud_data", type: "web", from: "cloud", to: "appdata", pts: [[780, 525], [840, 525]] },
-      { id: "e_hyp_guests", type: "backup", from: "hyp", to: "guests", pts: [[806, 575], [1098, 575], [1098, 555]] },
-      { id: "e_data_snaps", type: "backup", from: "appdata", to: "snaps", pts: [[1000, 540], [1009, 540], [1009, 614], [1018, 614]] },
-      { id: "e_shares_snaps", type: "backup", from: "shares", to: "snaps", pts: [[1000, 636], [1018, 636]] },
-      { id: "e_nas_offsite", type: "backup", from: "nas", to: "offsite", pts: [[1130, 346], [1130, 174], [1205, 174]], label: [1130, 318] },
-      { id: "e_nas_replica", type: "backup", from: "nas", to: "replica", state: "planned", pts: [[1194, 625], [1222, 625]] },
-      { id: "e_lan_shares", type: "lan", from: "lan", to: "shares", pts: [[920, 752], [920, 655]], label: [920, 726] },
+      { id: "e_cloud_data", type: "web", from: "cloud", to: "appdata", pts: [[780, 525], [824, 525]] },
+      { id: "e_hyp_guests", type: "backup", from: "hyp", to: "guests", pts: [[798, 575], [1082, 575], [1082, 555]] },
+      { id: "e_data_snaps", type: "backup", from: "appdata", to: "snaps", pts: [[984, 540], [993, 540], [993, 614], [1002, 614]] },
+      { id: "e_shares_snaps", type: "backup", from: "shares", to: "snaps", pts: [[984, 636], [1002, 636]] },
+      { id: "e_nas_offsite", type: "backup", from: "nas", to: "offsite", pts: [[1130, 346], [1130, 174], [1205, 174]], label: [1130, 334] },
+      { id: "e_nas_replica", type: "backup", from: "nas", to: "replica", state: "planned", pts: [[1174, 678], [1198, 678]] },
+      { id: "e_lan_shares", type: "lan", from: "lan", to: "shares", pts: [[904, 752], [904, 655]], label: [904, 726] },
       { id: "e_lan_smart", type: "lan", from: "lan", to: "smart", pts: [[231, 752], [231, 525], [222, 525]] }
     ],
     services: [
@@ -320,10 +320,10 @@ const DATA = {
         router: ["ISP router", "network gateway", "The gateway for the home network."],
         lan: ["Home network", "", "The home network that connects the machines."],
         hyp: ["Hypervisor", "mini PC · home services", "Runs home services, the private documentation site and an isolated agent container in separate containers and virtual machines."],
-        hyp2: ["Second hypervisor", "repurposed laptop", "A standalone Proxmox node dedicated to the coding-agent VM and its virtual screens, keeping agent workloads off the main server.", "2nd hypervisor"],
+        hyp2: ["Second hypervisor", "repurposed laptop", "A standalone hypervisor node dedicated to the coding-agent VM and its virtual screens, keeping agent workloads off the main server.", "2nd hypervisor"],
         agentvm: ["Coding agents", "sandboxed VM", "Runs coding agents without admin rights, firewalled off from the home network and reachable only through the mesh."],
-        screens: ["Virtual screens", "on demand", "Private browser-accessible desktops started on request for watching an agent or signing in, memory-capped and destroyed when idle."],
-        vpngw: ["VPN gateway", "started by a bot", "Provides WireGuard connectivity. It stays off by default and is started on request via a Telegram bot."],
+        screens: ["Virtual screens", "private desktops", "Private browser-accessible desktops started on request for watching an agent or signing in, memory-capped and destroyed when idle."],
+        vpngw: ["VPN gateway", "started by a bot", "Provides VPN connectivity. It stays off by default and is started on request via a chat bot."],
         meshnode: ["Mesh VPN node", "encrypted access", "The home end of the mesh VPN."],
         proxy: ["Reverse proxy", "application routing", "Routes application requests and handles HTTPS."],
         ddns: ["Dynamic DNS updater", "name updates", "Keeps address information current.", "Dynamic DNS"],
@@ -331,7 +331,7 @@ const DATA = {
         gate: ["Login gateway", "sign-in in front", "Puts the single login in front of apps that have no single sign-on of their own."],
         cloud: ["Self-hosted cloud storage", "sync and sharing", "File sync and sharing. Sign-in is delegated to the identity provider and the files live on the NAS.", "Cloud storage"],
         brain: ["Second brain", "notes and tasks", "A personal app for notes and tasks."],
-        smart: ["Smart home", "automation & alerts", "Home automation in its own virtual machine. Integrates with the home alarm (arm-only, never disarm) and sends WhatsApp alerts via a self-hosted bridge."],
+        smart: ["Smart home", "automation & alerts", "Home automation in its own virtual machine. Integrates with the home alarm (arm-only, never disarm) and sends chat alerts via a self-hosted bridge."],
         dash: ["Start page", "links to services", "One page with links to the services."],
         uptime: ["Uptime checks", "checks and alerts", "Probes the services, receives scheduled job reports and host-side security checks for the isolated agent machines, and alerts a phone on failure."],
         metrics: ["Metrics", "dashboards", "Collects measurements from the machines and the home connection, and plots them over time."],
@@ -378,7 +378,7 @@ const DATA = {
       },
       needs: { ddnsHome: "address updates", lookup: "name services" },
       services: {
-        vpn: { chip: "VPN", name: "Reach home with the VPN", desc: "The gateway stays off until a Telegram bot starts it. Dynamic DNS keeps its name pointing to the right place.", routes: { main: "Device → VPN gateway" } },
+        vpn: { chip: "VPN", name: "Reach home with the VPN", desc: "The gateway stays off until a chat bot starts it. Dynamic DNS keeps its name pointing to the right place.", routes: { main: "Device → VPN gateway" } },
         mesh: { chip: "Mesh VPN", name: "Reach home through the mesh", desc: "The laptop and a node at home belong to the same private, encrypted network.", routes: { main: "Laptop → mesh → home" } },
         agents: { chip: "Coding agents", name: "Run sandboxed coding agents", desc: "Coding agents run on a dedicated repurposed laptop at home and a cloud VPS, firewalled off from the home network. On-demand virtual screens let you watch or sign in from a browser.", routes: { homeVm: "Home agent VM", screens: "Virtual screens", vps: "Cloud VPS" } },
         cloud: { chip: "Cloud storage", name: "Open the cloud storage", desc: "The app runs on the hypervisor, asks the identity provider who you are, and keeps its files on the NAS.", routes: { main: "Sign in → files" } },
@@ -386,7 +386,7 @@ const DATA = {
         brain: { chip: "Second brain", name: "Open the second brain", desc: "Personal notes and tasks, in their own container, behind the single login.", routes: { main: "Second brain → single login" } },
         dash: { chip: "Start page", name: "Open the start page", desc: "The start page has no single sign-on of its own, so the login gateway asks on its behalf.", routes: { main: "Start page → gateway → single login" } },
         shares: { chip: "File shares", name: "Open the shared folders", desc: "Shared folders live on the NAS. From outside, a VPN brings you onto the home network.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
-        smart: { chip: "Smart home", name: "Open the smart home", desc: "Home automation runs in its own VM, integrates with the home alarm (arm-only) and sends WhatsApp alerts via a self-hosted bridge.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
+        smart: { chip: "Smart home", name: "Open the smart home", desc: "Home automation runs in its own VM, integrates with the home alarm (arm-only) and sends chat alerts via a self-hosted bridge.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
         signin: { chip: "Single login", name: "One login for the apps", desc: "Apps that speak OpenID Connect talk to the identity provider directly. The others get the login gateway in front.", routes: { direct: "Directly", gateway: "Through the gateway" } },
         monitor: { chip: "Monitoring", name: "Who keeps watch", desc: "Uptime checks notice when a service stops answering. Metrics show how things change over time.", routes: { checks: "Uptime checks", metrics: "Metrics" } },
         backup: { chip: "Backups", name: "Where the copies go", desc: "Guests are copied to the NAS, shared data gets snapshots, and an encrypted copy leaves the house. A second NAS is planned.", routes: { guests: "Containers and VMs", snaps: "Snapshots", offsite: "Off-site, encrypted", replica: "Local replica" } },
@@ -867,6 +867,16 @@ const DATA = {
     } catch (e) { /* not rendered yet */ }
   }
 
+  /* always starts from the full text, so it can run again once the web fonts are in */
+  function fitLabels() {
+    M.nodes.forEach(function (n) {
+      var f = nodeEl[n.id]._fit;
+      f[0].textContent = nshort(n.id); f[0].setAttribute("font-size", "13.5");
+      f[2].textContent = nsub(n.id); f[2].setAttribute("font-size", "11");
+      fitText(f[0], f[1], 10); fitText(f[2], f[3], 9.5);
+    });
+  }
+
   /* ---------- build ---------- */
   var svg = $("#map-svg"), L = {}, nodeEl = {}, edgeEl = {}, labelEl = {}, busEl = null;
   var usedStates = {};
@@ -974,10 +984,7 @@ const DATA = {
       nodeEl[n.id] = g;
       g._fit = [t1, n.w - 47 - 9, t2, n.w - 47 - 8];
     });
-    Object.keys(nodeEl).forEach(function (id) {
-      var f = nodeEl[id]._fit;
-      if (f) { fitText(f[0], f[1], 10); fitText(f[2], f[3], 9.5); }
-    });
+    fitLabels();
 
     svg.classList.remove("pre");
     svg.classList.toggle("intro", !!intro && !RM);
@@ -1026,12 +1033,15 @@ const DATA = {
     return { segs: built, end: t };
   }
   var tagBoxes = [];
-  /* a host's tag sits just before the host's own name, so it reads "depends on · hosting  Hypervisor" */
+  /* a host's tag sits just before the host's own name and subtitle, clear of the longer of the two */
   function groupTagAt(id) {
     if (N[id].tag) return N[id].tag;
     var n = N[id], t = nodeEl[id] && nodeEl[id].querySelector(".glabel");
     if (t && n.label && n.label[2] === "end") {
-      try { var b = t.getBBox(); if (b.width) return [b.x - 10, n.label[1] - 4]; } catch (e) { /* not rendered */ }
+      try {
+        var b = t.getBBox(), u = nodeEl[id].querySelector(".gsub"), ub = u && u.getBBox();
+        if (b.width) return ub && ub.width ? [Math.min(b.x, ub.x) - 12, (n.label[1] + n.sub[1]) / 2 - 4] : [b.x - 10, n.label[1] - 4];
+      } catch (e) { /* not rendered */ }
     }
     return [n.x + n.w - 14, n.y + 24];
   }
@@ -1730,6 +1740,7 @@ const DATA = {
   S.vb = fullVB();
   renderTools();
   build(false);
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fitLabels);
   if (!RM && "IntersectionObserver" in window) svg.classList.add("pre");
   renderChips();
   renderLegend();
