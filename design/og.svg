@@ -13,7 +13,7 @@ text { font-family: "SG", "Space Grotesk", sans-serif; font-weight: 500; } .m { 
 <text x="110" y="79" font-size="26"><tspan fill="#edf1ff">homelab.vigab.cc</tspan></text>
 <text x="54" y="292" font-size="186" fill="#edf1ff" style="font-weight:600;letter-spacing:-14px">HOME</text>
 <text x="54" y="444" font-size="186" fill="#bcc4dc" style="font-weight:600;letter-spacing:-14px">LAB</text>
-<text x="62" y="522" font-size="31" fill="#edf1ff" letter-spacing="-.8">Two machines, one login, and an</text>
+<text x="62" y="522" font-size="31" fill="#edf1ff" letter-spacing="-.8">Three machines, one login, and an</text>
 <text x="62" y="560" font-size="31" fill="#edf1ff" letter-spacing="-.8">encrypted copy somewhere else.</text>
 <g fill="none" stroke="#b8d0ff"><path d="M606 60V36H630M1140 594H1164V570"/></g>
 <g transform="translate(588 22) scale(0.915)">

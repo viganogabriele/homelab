@@ -464,7 +464,7 @@ g.ly { cursor: default; }
   background: var(--chip); color: var(--ink); font-size: .84rem; cursor: pointer; transition: background-color .2s, border-color .2s; }
 .step:hover { background: var(--chip-hover); }
 .step i { font-style: normal; color: var(--ink3); }
-.step.bad { border-color: color-mix(in srgb, var(--st-alert) 60%, transparent); }
+.step.bad { display: inline-block; padding-block: 10px; line-height: 1.5; text-align: left; border-color: color-mix(in srgb, var(--st-alert) 60%, transparent); }
 .card-pop.sheet { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); top: auto; width: auto; max-height: 62vh; overflow: auto;
   overscroll-behavior: contain; padding-top: 20px; z-index: 60; animation: sheetin .28s var(--ease) both; box-shadow: 0 -10px 50px -12px rgba(0, 0, 0, .5); }
 .card-pop .grab { position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--chip-b); }
