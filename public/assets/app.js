@@ -90,8 +90,8 @@ const DATA = {
           items: [["WireGuard", "VPN, started on demand by a Telegram bot"], ["Tailscale", "mesh VPN with per-node access rules"], ["Dynamic DNS", "address updates"]] },
         { id: "identity", shape: "gate", tone: "web", title: "Web and identity", short: "Identity", text: "One passkey for everything that supports it. Apps with no single sign-on of their own get a login gateway in front; private docs stay LAN-only.",
           items: [["Traefik", "reverse proxy"], ["Pocket ID", "passkeys, OpenID Connect"], ["oauth2-proxy", "login gateway"], ["Let’s Encrypt", "HTTPS certificates"], ["Caddy", "LAN-only private docs"]] },
-        { id: "apps", shape: "tiles", tone: "web", title: "Apps", text: "The things opened every day: files, photos, notes, smart home automations with arm-only alarm alerts, and a self-hosted private wiki.",
-          items: [["Immich", "photo library"], ["OpenCloud", "file sync and sharing"], ["Home Assistant", "smart home and alarm automations"], ["WAHA", "self-hosted WhatsApp alerts"], ["Brain", "personal notes and tasks"], ["Dashy", "start page"]] },
+        { id: "apps", shape: "tiles", tone: "web", title: "Apps", text: "The things opened every day: files, photos, notes, smart home automations, and a self-hosted private wiki.",
+          items: [["Immich", "photo library"], ["OpenCloud", "file sync and sharing"], ["Home Assistant", "smart home automations"], ["Brain", "personal notes and tasks"], ["Dashy", "start page"]] },
         { id: "watch", shape: "bars", tone: "watch", title: "Monitoring", text: "Quick checks say whether a service answers; host-side checks verify the isolated agent machines. Metrics track every server and the home line over time.",
           items: [["Uptime Kuma", "checks, job reports and alerts"], ["Prometheus", "metrics across all hosts"], ["Grafana", "unified host and network dashboards"]] },
         { id: "compute", shape: "cubes", tone: "lan", title: "Compute", text: "Two standalone hypervisors: a mini PC for home services and a repurposed laptop for sandboxed coding agents with on-demand virtual screens.",
@@ -107,9 +107,9 @@ const DATA = {
       lede: "The recurring work runs on a schedule, in this order.",
       items: [
         { icon: "backup", tone: "backup", title: "Back up", text: "Containers, virtual machines and host configs are copied to the NAS." },
-        { icon: "refresh", tone: "web", title: "Update", text: "Container packages, agent runtimes and the private docs rebuild on a schedule, after a backup is in place." },
+        { icon: "refresh", tone: "web", title: "Update", text: "Container packages, agent runtimes and the private docs rebuild on a schedule, after a backup is in place. Some core services update too, and roll back by themselves if sign-in breaks." },
         { icon: "pulse", tone: "watch", title: "Check", text: "Services are probed around the clock, and host-side checks verify the isolated agent machines and their firewall rules." },
-        { icon: "bell", tone: "vpn", title: "Speak up", text: "If a check fails, an alert reaches a phone. Alarm events go to a dedicated WhatsApp group. Otherwise, silence." }
+        { icon: "bell", tone: "vpn", title: "Speak up", text: "If a check fails, an alert reaches a phone. Otherwise, silence." }
       ]
     },
 
@@ -120,7 +120,7 @@ const DATA = {
       items: [
         { title: "One login, with passkeys.", text: "Sign-in goes through a single identity provider with passkeys. New apps join it, directly or behind the gateway." },
         { title: "Off until needed.", text: "What is used now and then — the classic VPN or an agent’s virtual screen — starts on request instead of running all day." },
-        { title: "Sandbox the agents.", text: "Coding agents run without admin rights, behind firewall rules that block the home network. Their virtual screens are memory-capped and destroyed when idle." },
+        { title: "Sandbox the agents.", text: "Coding agents run without admin rights. The ones at home sit behind firewall rules that block the home network, and their virtual screens are memory-capped and deleted after the session." },
         { title: "Snapshots are not backups.", text: "They undo a mistake on the same disks. A separate, encrypted copy goes somewhere else." },
         { title: "Automate the boring part.", text: "Backups, package updates, doc rebuilds and checks run on a schedule. Bigger changes get a person and a way back." },
         { title: "If it is not written down, it is not done.", text: "The private documentation site rebuilds itself from Git on the home network and covers recovery too. This site is the public summary." }
@@ -263,6 +263,7 @@ const DATA = {
       { id: "e_uptime_lan", type: "watch", from: "uptime", to: "lan", pts: [[331, 655], [331, 752]], label: [331, 726] },
       { id: "e_cloud_data", type: "web", from: "cloud", to: "appdata", pts: [[780, 525], [824, 525]] },
       { id: "e_hyp_guests", type: "backup", from: "hyp", to: "guests", pts: [[798, 575], [1082, 575], [1082, 555]] },
+      { id: "e_hyp2_guests", type: "backup", from: "hyp2", to: "guests", pts: [[1188, 525], [1162, 525]] },
       { id: "e_data_snaps", type: "backup", from: "appdata", to: "snaps", pts: [[984, 540], [993, 540], [993, 614], [1002, 614]] },
       { id: "e_shares_snaps", type: "backup", from: "shares", to: "snaps", pts: [[984, 636], [1002, 636]] },
       { id: "e_nas_offsite", type: "backup", from: "nas", to: "offsite", pts: [[1130, 346], [1130, 174], [1205, 174]], label: [1130, 334] },
@@ -296,7 +297,7 @@ const DATA = {
         { id: "checks", state: "active", legs: [["e_uptime_lan"]] },
         { id: "metrics", state: "active", legs: [["e_metrics_lan"]] }] },
       { id: "backup", icon: "backup", tone: "backup", all: true, routes: [
-        { id: "guests", state: "active", legs: [["e_hyp_guests"]] },
+        { id: "guests", state: "active", fan: true, legs: [["e_hyp_guests"], ["e_hyp2_guests"]] },
         { id: "snaps", state: "active", fan: true, legs: [["e_shares_snaps"], ["e_data_snaps"]] },
         { id: "offsite", state: "active", legs: [["e_nas_offsite"]] },
         { id: "replica", state: "planned", legs: [["e_nas_replica"]] }] },
@@ -312,7 +313,7 @@ const DATA = {
         away: ["Client devices", "", "Devices that use the homelab services."],
         phone: ["Phone", "client device", "A mobile client."],
         laptop: ["Laptop", "client device", "A portable client."],
-        vps: ["Cloud VPS", "coding agents", "A cloud server in the mesh that runs coding agents alongside the home agent machines, without access to the home network or virtual screens."],
+        vps: ["Cloud VPS", "coding agents", "A cloud server in the mesh that runs coding agents alongside the home agent machines. It cannot open their virtual screens."],
         mesh: ["Mesh VPN", "encrypted network", "A private network that connects the participating devices."],
         ca: ["Certificate authority", "for HTTPS", "Issues the certificates used for HTTPS.", "Certificates"],
         dns: ["DNS", "name services", "Name services used by the system."],
@@ -322,7 +323,7 @@ const DATA = {
         hyp: ["Hypervisor", "mini PC · home services", "Runs home services, the private documentation site and an isolated agent container in separate containers and virtual machines."],
         hyp2: ["Second hypervisor", "repurposed laptop", "A standalone hypervisor node dedicated to the coding-agent VM and its virtual screens, keeping agent workloads off the main server.", "2nd hypervisor"],
         agentvm: ["Coding agents", "sandboxed VM", "Runs coding agents without admin rights, firewalled off from the home network and reachable only through the mesh."],
-        screens: ["Virtual screens", "private desktops", "Private browser-accessible desktops started on request for watching an agent or signing in, memory-capped and destroyed when idle."],
+        screens: ["Virtual screens", "private desktops", "Private browser-accessible desktops started on request for watching an agent or signing in, memory-capped and deleted after the session."],
         vpngw: ["VPN gateway", "started by a bot", "Provides VPN connectivity. It stays off by default and is started on request via a chat bot."],
         meshnode: ["Mesh VPN node", "encrypted access", "The home end of the mesh VPN."],
         proxy: ["Reverse proxy", "application routing", "Routes application requests and handles HTTPS."],
@@ -331,14 +332,14 @@ const DATA = {
         gate: ["Login gateway", "sign-in in front", "Puts the single login in front of apps that have no single sign-on of their own."],
         cloud: ["Self-hosted cloud storage", "sync and sharing", "File sync and sharing. Sign-in is delegated to the identity provider and the files live on the NAS.", "Cloud storage"],
         brain: ["Second brain", "notes and tasks", "A personal app for notes and tasks."],
-        smart: ["Smart home", "automation & alerts", "Home automation in its own virtual machine. Integrates with the home alarm (arm-only, never disarm) and sends chat alerts via a self-hosted bridge."],
+        smart: ["Smart home", "home automation", "Home automation in its own virtual machine."],
         dash: ["Start page", "links to services", "One page with links to the services."],
         uptime: ["Uptime checks", "checks and alerts", "Probes the services, receives scheduled job reports and host-side security checks for the isolated agent machines, and alerts a phone on failure."],
         metrics: ["Metrics", "dashboards", "Collects measurements from the machines and the home connection, and plots them over time."],
-        nas: ["NAS", "storage", "Holds shared data, snapshots, backups of the hypervisor’s guests and the photo library."],
+        nas: ["NAS", "storage", "Holds shared data, snapshots, backups of the guests on both hypervisors, and the photo library."],
         photos: ["Photo library", "photo management", "A self-hosted photo library."],
         appdata: ["Cloud storage files", "app data", "The files behind the self-hosted cloud storage.", "Cloud files"],
-        guests: ["Container and VM backups", "scheduled copies", "Scheduled copies of the containers and virtual machines, kept on a different machine from the one that runs them.", "Guest backups"],
+        guests: ["Container and VM backups", "scheduled copies", "Scheduled copies of the containers and virtual machines, kept on a different machine from the ones that run them.", "Guest backups"],
         shares: ["File shares", "shared folders", "Shared folders managed by the NAS."],
         snaps: ["Snapshots", "points in time", "Regular ZFS snapshots, kept on the same disks for quick restores."],
         replica: ["Local replica", "second NAS", "A second NAS that will receive a local copy."]
@@ -369,6 +370,7 @@ const DATA = {
         e_uptime_lan: ["checks", "Regular checks on the services."],
         e_cloud_data: ["", "The files are stored on the NAS."],
         e_hyp_guests: ["", "Containers and virtual machines are copied to the NAS."],
+        e_hyp2_guests: ["", "The agent VM is copied to the NAS."],
         e_data_snaps: ["", "Snapshots of the cloud storage files."],
         e_shares_snaps: ["", "Snapshots of shared data."],
         e_nas_offsite: ["encrypted", "An encrypted backup copy is kept off-site."],
@@ -380,16 +382,16 @@ const DATA = {
       services: {
         vpn: { chip: "VPN", name: "Reach home with the VPN", desc: "The gateway stays off until a chat bot starts it. Dynamic DNS keeps its name pointing to the right place.", routes: { main: "Device → VPN gateway" } },
         mesh: { chip: "Mesh VPN", name: "Reach home through the mesh", desc: "The laptop and a node at home belong to the same private, encrypted network.", routes: { main: "Laptop → mesh → home" } },
-        agents: { chip: "Coding agents", name: "Run sandboxed coding agents", desc: "Coding agents run on a dedicated repurposed laptop at home and a cloud VPS, firewalled off from the home network. On-demand virtual screens let you watch or sign in from a browser.", routes: { homeVm: "Home agent VM", screens: "Virtual screens", vps: "Cloud VPS" } },
+        agents: { chip: "Coding agents", name: "Run sandboxed coding agents", desc: "Coding agents run on a repurposed laptop at home, firewalled off from the home network, and on a cloud VPS. On-demand virtual screens let you watch or sign in from a browser.", routes: { homeVm: "Home agent VM", screens: "Virtual screens", vps: "Cloud VPS" } },
         cloud: { chip: "Cloud storage", name: "Open the cloud storage", desc: "The app runs on the hypervisor, asks the identity provider who you are, and keeps its files on the NAS.", routes: { main: "Sign in → files" } },
         photos: { chip: "Photos", name: "Browse the photo library", desc: "The photo library runs on the NAS and uses the same single login as the other apps.", routes: { main: "Photo library → single login" } },
         brain: { chip: "Second brain", name: "Open the second brain", desc: "Personal notes and tasks, in their own container, behind the single login.", routes: { main: "Second brain → single login" } },
         dash: { chip: "Start page", name: "Open the start page", desc: "The start page has no single sign-on of its own, so the login gateway asks on its behalf.", routes: { main: "Start page → gateway → single login" } },
         shares: { chip: "File shares", name: "Open the shared folders", desc: "Shared folders live on the NAS. From outside, a VPN brings you onto the home network.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
-        smart: { chip: "Smart home", name: "Open the smart home", desc: "Home automation runs in its own VM, integrates with the home alarm (arm-only) and sends chat alerts via a self-hosted bridge.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
+        smart: { chip: "Smart home", name: "Open the smart home", desc: "Home automation runs in its own virtual machine. From outside, a VPN brings you onto the home network.", routes: { viaVpn: "With the VPN", viaMesh: "With the mesh" } },
         signin: { chip: "Single login", name: "One login for the apps", desc: "Apps that speak OpenID Connect talk to the identity provider directly. The others get the login gateway in front.", routes: { direct: "Directly", gateway: "Through the gateway" } },
         monitor: { chip: "Monitoring", name: "Who keeps watch", desc: "Uptime checks notice when a service stops answering. Metrics show how things change over time.", routes: { checks: "Uptime checks", metrics: "Metrics" } },
-        backup: { chip: "Backups", name: "Where the copies go", desc: "Guests are copied to the NAS, shared data gets snapshots, and an encrypted copy leaves the house. A second NAS is planned.", routes: { guests: "Containers and VMs", snaps: "Snapshots", offsite: "Off-site, encrypted", replica: "Local replica" } },
+        backup: { chip: "Backups", name: "Where the copies go", desc: "Guests of both hypervisors are copied to the NAS, shared data gets snapshots, and an encrypted copy leaves the house. A second NAS is planned.", routes: { guests: "Containers and VMs", snaps: "Snapshots", offsite: "Off-site, encrypted", replica: "Local replica" } },
         certs: { chip: "HTTPS certificates", name: "Get an HTTPS certificate", desc: "The reverse proxy, a certificate authority and name services work together to issue and renew certificates.", routes: { main: "Reverse proxy ↔ certificate authority" } },
         ddns: { chip: "Dynamic DNS", name: "Keep the address current", desc: "The updater keeps DNS address information current.", routes: { main: "Updater → DNS" } }
       }
