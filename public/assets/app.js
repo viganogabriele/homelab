@@ -27,18 +27,15 @@
      home-network backbone.
    - services: what a visitor can "reach". routes[].legs = lists of edge ids
      ("-id" walks an edge backwards). needs = what must work for the route
-     ({ node, edges?, at?, rel }); nodes inside a host group also depend on
+     ({ node, edges?, rel }); nodes inside a host group also depend on
      the host automatically. fan = the legs are parallel, not a sequence,
      so they are not numbered.
    - map.text.nodes[id] = [name, subtitle, description, short name for the map]
    ===================================================================== */
 const DATA = {
-  site: { domain: "homelab.vigab.cc", home: "homelab.vigab.cc", storageKey: "homelab-site" },
-
   page: {
     skip: "Skip to the map",
-    brandMain: "homelab.vigab.cc",
-    brandSub: "",
+    brand: "homelab.vigab.cc",
     brandLabel: "homelab.vigab.cc, back to top",
     navLabel: "Sections",
     nav: [
@@ -70,20 +67,14 @@ const DATA = {
     },
 
     mapHead: {
-      index: "01", eyebrow: "Map",
+      eyebrow: "Map",
       title: "Follow a path.",
-      lede: "Choose a destination and the map lights up the parts involved, with everything they depend on. It is a simplified public diagram: deployment routes and access controls are left out.",
-      guideLabel: "How to read the map",
-      guide: [
-        { title: "Pick a destination", text: "An app, a way home, or something that runs behind the scenes." },
-        { title: "Follow the numbers", text: "They match the steps listed under the map." },
-        { title: "Open any box", text: "Read its role and see which paths rely on it." }
-      ]
+      lede: "Choose a destination and the map lights up the parts involved, with everything they depend on."
     },
 
     layers: {
-      index: "02", eyebrow: "Stack",
-      title: "Six layers,\none job each.",
+      eyebrow: "Stack",
+      title: "One job\nper layer.",
       lede: "What runs here, from the way in down to the disks.",
       items: [
         { id: "access", shape: "rings", tone: "vpn", title: "Access", text: "Two encrypted ways to reach home. The mesh is always there with per-node rules; the classic VPN stays off until a Telegram bot starts it.",
@@ -102,7 +93,7 @@ const DATA = {
     },
 
     routine: {
-      index: "03", eyebrow: "Routine",
+      eyebrow: "Routine",
       title: "It looks after itself.",
       lede: "The recurring work runs on a schedule, in this order.",
       items: [
@@ -114,9 +105,8 @@ const DATA = {
     },
 
     principles: {
-      index: "04", eyebrow: "Principles",
+      eyebrow: "Principles",
       title: "Rules of the house.",
-      lede: "",
       items: [
         { title: "One login, with passkeys.", text: "Sign-in goes through a single identity provider with passkeys. New apps join it, directly or behind the gateway." },
         { title: "Off until needed.", text: "What is used now and then — the classic VPN or an agent’s virtual screen — starts on request instead of running all day." },
@@ -133,7 +123,7 @@ const DATA = {
       by: "Designed, built and looked after by Gabriele Viganò.",
       cta: { href: "https://www.viganogabriele.com", label: "Visit my portfolio", external: true },
       ctaSecondary: { href: "#map", label: "Back to the map" },
-      owner: "homelab.vigab.cc",
+      owner: { href: "https://homelab.vigab.cc/", label: "homelab.vigab.cc" },
       note: "No cookies, trackers or analytics. A simplified public diagram, not a live status page.",
       top: "Back to top",
       copyright: "© {year} "
@@ -142,7 +132,6 @@ const DATA = {
 
   ui: {
     pickTitle: "Where to?",
-    pickHint: "Select a destination",
     pickLabel: "Destinations",
     pickGroups: [
       { label: "Use an app", items: ["photos", "cloud", "brain", "shares", "smart", "dash"] },
@@ -151,11 +140,9 @@ const DATA = {
     ],
     countSteps: "{n} steps",
     countDeps: ["1 dependency", "{n} dependencies"],
-    stepsTry: "Try one:",
-    suggest: ["photos", "agents", "backup"],
     overviewChip: "Overview",
     overviewTitle: "The whole homelab",
-    overviewDesc: "Lines show how the parts relate, not published endpoints or deployment routes. Choose a destination, or select a box for details.",
+    overviewDesc: "Lines show how the parts relate. Choose a destination, or select a box for details.",
     kService: "Path",
     kOverview: "Overview",
     path: "Path",
@@ -163,7 +150,6 @@ const DATA = {
     hostRel: "hosting",
     depTag: "depends on",
     stepsTitle: "Step by step",
-    stepsIdle: "Pick a destination and its path appears here, one hop at a time.",
     ifDown: "Related services in this diagram",
     ifDownNone: "No related service is shown in this simplified diagram.",
     partOf: "Lives in",
@@ -173,7 +159,6 @@ const DATA = {
     pause: "Pause animations",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
-    fit: "Fit selection",
     full: "Show the whole map",
     toolsLabel: "Map view",
     legendTypes: "Links",
@@ -181,7 +166,6 @@ const DATA = {
     legendDep: "dependency",
     close: "Close",
     routeAll: "All",
-    ellipsis: "…",
     routes: "Variants",
     then: ", then ",
     mapTitle: "Map of the homelab",
@@ -337,7 +321,7 @@ const DATA = {
         uptime: ["Uptime checks", "checks and alerts", "Probes the services, receives scheduled job reports and host-side security checks for the isolated agent machines, and alerts a phone on failure."],
         metrics: ["Metrics", "dashboards", "Collects measurements from the machines and the home connection, and plots them over time."],
         nas: ["NAS", "storage", "Holds shared data, snapshots, backups of the guests on both hypervisors, and the photo library."],
-        photos: ["Photo library", "photo management", "A self-hosted photo library."],
+        photos: ["Photo library", "self-hosted", "The photo library, stored on the NAS."],
         appdata: ["Cloud storage files", "app data", "The files behind the self-hosted cloud storage.", "Cloud files"],
         guests: ["Container and VM backups", "scheduled copies", "Scheduled copies of the containers and virtual machines, kept on a different machine from the ones that run them.", "Guest backups"],
         shares: ["File shares", "shared folders", "Shared folders managed by the NAS."],
@@ -409,8 +393,8 @@ const DATA = {
   var doc = document, root = doc.documentElement;
   var M = DATA.map, V = M.view, BUS = M.bus, U = DATA.ui, TX = M.text, P = DATA.page;
 
-  function mq(q) { return window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener: function () {} }; }
-  function onMq(m, fn) { if (m.addEventListener) m.addEventListener("change", fn); else if (m.addListener) m.addListener(fn); }
+  function mq(q) { return window.matchMedia(q); }
+  function onMq(m, fn) { m.addEventListener("change", fn); }
   var mqRM = mq("(prefers-reduced-motion: reduce)");
   var mqNarrow = mq("(max-width: 720px)");
   var mqCoarse = mq("(hover: none)");
@@ -418,11 +402,6 @@ const DATA = {
   var keyboardAction = false;
   doc.addEventListener("keydown", function () { keyboardAction = true; root.classList.add("keyboard-input"); }, true);
   doc.addEventListener("pointerdown", function () { keyboardAction = false; root.classList.remove("keyboard-input"); }, true);
-
-  var store = {
-    get: function (k) { try { return window.localStorage.getItem(DATA.site.storageKey + ":" + k); } catch (e) { return null; } },
-    set: function (k, v) { try { window.localStorage.setItem(DATA.site.storageKey + ":" + k, v); } catch (e) { /* ignored */ } }
-  };
 
   function $(s, r) { return (r || doc).querySelector(s); }
   function setAttrs(e, attrs) {
@@ -451,6 +430,7 @@ const DATA = {
     sv("use", { href: "#i-" + name }, s);
     return s;
   }
+  function two(n) { return String(n).padStart(2, "0"); }
   function tv(name) { return "var(--t-" + name + ")"; }
   function stv(state) { return "var(" + M.states[state || "active"] + ")"; }
 
@@ -464,10 +444,11 @@ const DATA = {
       parent.appendChild(doc.createTextNode(t));
     });
   }
+  var SECTIONS = [P.mapHead, P.layers, P.routine, P.principles];
   function secHead(box, d, id) {
     box.textContent = "";
     var k = el("p", { "class": "kicker" }, box);
-    el("span", null, k, d.index + " / " + d.eyebrow);
+    el("span", null, k, two(SECTIONS.indexOf(d) + 1) + " / " + d.eyebrow);
     lines(el("h2", { id: id }, box), d.title);
     if (d.lede) el("p", { "class": "lede" }, box, d.lede);
   }
@@ -477,9 +458,7 @@ const DATA = {
     var brand = $("#brand");
     brand.setAttribute("aria-label", P.brandLabel);
     icon("map", el("span", { "class": "brand-mark", "aria-hidden": "true" }, brand));
-    var word = el("span", { "class": "brand-word" }, brand);
-    el("b", null, word, P.brandMain);
-    el("span", null, word, P.brandSub);
+    el("span", { "class": "brand-word" }, brand, P.brand);
     var nav = $("#nav");
     nav.setAttribute("aria-label", P.navLabel);
     var ul = el("ul", null, nav);
@@ -585,7 +564,7 @@ const DATA = {
         var e = iso(1, -1);
         sv("path", { "class": "lead", d: "M" + (+e[0] + 6) + " " + e[1] + "H" + (+e[0] + 34) }, lift);
         sv("circle", { "class": "lead-dot", cx: +e[0] + 6, cy: e[1], r: 2.5 }, lift);
-        sv("text", { "class": "ly-n", x: +e[0] + 42, y: -4 }, lift).textContent = "0" + (i + 1);
+        sv("text", { "class": "ly-n", x: +e[0] + 42, y: -4 }, lift).textContent = two(i + 1);
         sv("text", { "class": "ly-t", x: +e[0] + 42, y: 12 }, lift).textContent = it.short || it.title;
         sv("rect", { "class": "ly-hit", x: +e[0], y: -24, width: W - e[0], height: 48 }, lift);
       }
@@ -594,27 +573,13 @@ const DATA = {
     return layers;
   }
 
-  function renderMapIntro() {
-    var D = P.mapHead;
-    secHead($("#map-head"), D, "map-h");
-    var ol = $("#guide");
-    ol.setAttribute("aria-label", D.guideLabel);
-    D.guide.forEach(function (g, i) {
-      var li = el("li", null, ol);
-      el("span", { "class": "guide-n", "aria-hidden": "true" }, li, String(i + 1));
-      var tx = el("div", null, li);
-      el("b", null, tx, g.title);
-      el("p", null, tx, g.text);
-    });
-  }
-
   function renderLayers() {
     var D = P.layers;
     secHead($("#stack-head"), D, "stack-h");
     var plates = buildStack($("#stack-figure"), {}), list = $("#stack-list"), rows = [];
     D.items.forEach(function (it, i) {
       var row = el("section", { "class": "layer", id: "layer-" + it.id, style: "--c:" + tv(it.tone), "aria-labelledby": "layer-h-" + it.id }, list);
-      el("span", { "class": "layer-n", "aria-hidden": "true" }, row, "0" + (i + 1));
+      el("span", { "class": "layer-n", "aria-hidden": "true" }, row, two(i + 1));
       var b = el("div", { "class": "layer-b" }, row);
       el("h3", { id: "layer-h-" + it.id }, b, it.title);
       el("p", null, b, it.text);
@@ -658,7 +623,7 @@ const DATA = {
     secHead($("#principles-head"), D, "principles-h");
     D.items.forEach(function (it, i) {
       var li = el("li", { "class": "reveal" }, $("#principles-list"));
-      el("span", { "class": "pr-n", "aria-hidden": "true" }, li, "0" + (i + 1));
+      el("span", { "class": "pr-n", "aria-hidden": "true" }, li, two(i + 1));
       el("h3", null, li, it.title);
       el("p", null, li, it.text);
     });
@@ -674,7 +639,7 @@ const DATA = {
     el("a", { "class": "btn btn-ghost", href: D.ctaSecondary.href }, cta, D.ctaSecondary.label);
     var base = el("div", { "class": "foot-base" }, f), own = el("p", null, base);
     el("span", null, own, D.copyright.replace("{year}", new Date().getFullYear()));
-    el("a", { href: "https://" + DATA.site.home + "/" }, own, D.owner);
+    el("a", { href: D.owner.href }, own, D.owner.label);
     el("p", null, base, D.note);
     var up = el("a", { "class": "foot-up", href: "#top" }, base);
     el("span", null, up, D.top);
@@ -683,7 +648,6 @@ const DATA = {
 
   /* current section in the navbar */
   function setupNavSpy() {
-    if (!("IntersectionObserver" in window)) return;
     var links = {};
     Array.prototype.forEach.call(doc.querySelectorAll('#nav a[href^="#"]'), function (a) { links[a.getAttribute("href").slice(1)] = a; });
     var io = new IntersectionObserver(function (en) {
@@ -702,7 +666,7 @@ const DATA = {
     function syncHeader() {
       header.classList.toggle("is-scrolled", window.scrollY > 8);
       var max = doc.documentElement.scrollHeight - window.innerHeight;
-      if (bar) bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0).toFixed(4) + ")";
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0).toFixed(4) + ")";
       scheduled = false;
     }
     function scheduleHeader() {
@@ -717,31 +681,21 @@ const DATA = {
   }
 
   /* ---------- theme ---------- */
-  function effectiveTheme() {
-    var a = root.getAttribute("data-theme");
-    if (a) return a;
-    return mq("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  }
+  var theme = window.homelabTheme;
   function renderTheme() {
-    var th = effectiveTheme(), bt = $("#btn-theme");
+    var dark = theme.current === "dark", bt = $("#btn-theme"), lbl = dark ? P.themeToLight : P.themeToDark;
     bt.textContent = "";
-    icon(th === "dark" ? "sun" : "moon", bt);
-    var lbl = th === "dark" ? P.themeToLight : P.themeToDark;
+    icon(dark ? "sun" : "moon", bt);
     bt.setAttribute("aria-label", lbl);
     bt.setAttribute("title", lbl);
   }
-  $("#btn-theme").addEventListener("click", function () {
-    var next = effectiveTheme() === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    store.set("theme", next);
-    renderTheme();
-  });
-  onMq(mq("(prefers-color-scheme: light)"), renderTheme);
+  theme.onchange = renderTheme;
+  $("#btn-theme").addEventListener("click", theme.toggle);
 
   /* ---------- reveal on scroll ---------- */
   function setupReveal() {
     var items = doc.querySelectorAll(".reveal");
-    if (RM || !("IntersectionObserver" in window)) {
+    if (RM) {
       Array.prototype.forEach.call(items, function (n) { n.classList.add("in"); });
       return;
     }
@@ -757,7 +711,6 @@ const DATA = {
   /* the drawing in the hero rests while off screen */
   function setupHeroPause() {
     var fig = $("#hero-figure");
-    if (!("IntersectionObserver" in window)) return;
     new IntersectionObserver(function (en) { fig.classList.toggle("offscreen", !en[0].isIntersecting); }).observe(fig);
   }
 
@@ -864,7 +817,7 @@ const DATA = {
       while (t.getComputedTextLength() > maxW && size > minSize) { size -= 0.5; t.setAttribute("font-size", size); }
       if (t.getComputedTextLength() > maxW) {
         var s = full;
-        while (s.length > 3 && t.getComputedTextLength() > maxW) { s = s.slice(0, -1); t.textContent = s.replace(/\s+$/, "") + U.ellipsis; }
+        while (s.length > 3 && t.getComputedTextLength() > maxW) { s = s.slice(0, -1); t.textContent = s.replace(/\s+$/, "") + "…"; }
       }
     } catch (e) { /* not rendered yet */ }
   }
@@ -1131,10 +1084,10 @@ const DATA = {
             sv("path", { "class": "dline", d: pathD(E[eid].pts) }, L.dep);
           });
           var rel = nd.host ? U.hostRel : TX.needs[nd.rel];
-          var at = nd.at || (n.kind === "group" ? groupTagAt(nd.node) : (n.y < 140 ? [n.x + n.w / 2, n.y + n.h + 13] : [n.x + n.w / 2, n.y - 13]));
+          var at = n.kind === "group" ? groupTagAt(nd.node) : [n.x + n.w / 2, OUTSIDE[nd.node] ? n.y + n.h + 13 : n.y - 13];
           if (!nd.host) ripple(nd.node, false);
           /* variants shown together may share a dependency: one tag is enough */
-          if (!tagged[nd.node]) depTag(at[0], at[1], rel, !nd.at && n.kind === "group");
+          if (!tagged[nd.node]) depTag(at[0], at[1], rel, n.kind === "group");
           tagged[nd.node] = true;
         });
       });
@@ -1233,7 +1186,6 @@ const DATA = {
     icon(p ? "play" : "pause", b);
     b.setAttribute("aria-label", p ? U.play : U.pause);
     b.setAttribute("title", p ? U.play : U.pause);
-    b.setAttribute("aria-pressed", p ? "true" : "false");
   }
 
   /* ---------- framing (viewBox) ---------- */
@@ -1341,6 +1293,7 @@ const DATA = {
   function renderCaption() {
     var c = $("#caption"), tabs = $("#tabs");
     c.textContent = ""; tabs.textContent = "";
+    tabs.hidden = !S.svc || SV[S.svc].routes.length < 2;
     var kick = el("div", { "class": "cap-kicker" }, c);
     var sw = el("span", { "class": "sw" }, kick);
     if (!S.svc) {
@@ -1364,8 +1317,6 @@ const DATA = {
     if (nDeps) el("span", { "class": "cm-deps" }, meta, (nDeps === 1 ? U.countDeps[0] : U.countDeps[1]).replace("{n}", nDeps));
     if (!meta.firstChild) meta.remove();
     if (s.routes.length > 1) {
-      tabs.setAttribute("role", "group");
-      tabs.setAttribute("aria-label", U.routes);
       var opts = s.routes.map(function (r, i) { return { v: i, label: routeLabel(S.svc, r.id), state: r.state }; });
       if (s.all) opts.unshift({ v: "all", label: U.routeAll, state: null });
       opts.forEach(function (o) {
@@ -1379,7 +1330,7 @@ const DATA = {
           if (active) active.focus({ preventScroll: true });
         });
       });
-    } else tabs.removeAttribute("role");
+    }
   }
 
   /* readable step-by-step version of the path, under the map */
@@ -1404,18 +1355,9 @@ const DATA = {
   function renderSteps() {
     var box = $("#steps");
     box.textContent = "";
-    var head = el("div", { "class": "steps-head" }, box);
-    el("h3", { "class": "steps-title" }, head, U.stepsTitle);
-    if (!S.svc) {
-      var idle = el("div", { "class": "steps-idle" }, box);
-      el("p", null, idle, U.stepsIdle);
-      if (U.suggest) {
-        var tr = el("p", { "class": "steps-try" }, idle);
-        el("span", null, tr, U.stepsTry);
-        U.suggest.forEach(function (id) { if (SV[id]) chipBtn(tr, svcItem(id)).classList.add("chip-sm"); });
-      }
-      return;
-    }
+    box.hidden = !S.svc;
+    if (!S.svc) return;
+    el("h3", { "class": "steps-title" }, box, U.stepsTitle);
     var s = SV[S.svc], routes = currentRoutes();
     var wrap = el("div", { "class": "steps-wrap" }, box);
     routes.forEach(function (r) {
@@ -1459,18 +1401,12 @@ const DATA = {
 
   /* ---------- chips ---------- */
   function chipBtn(parent, it) {
-    var box = $("#chips");
     var b = el("button", { type: "button", "class": "chip", "data-svc": it.id || "", "aria-pressed": String(S.svc === it.id), title: it.full || null }, parent);
     if (it.tone) b.style.setProperty("--c", tv(it.tone));
     var ic = el("span", { "class": "ic" }, b);
     icon(it.icon, ic);
     el("span", { "class": "chip-lb" }, b, it.label);
-    b.addEventListener("click", function () {
-      var moved = !box.contains(b);
-      selectService(it.id);
-      /* a suggestion is rebuilt on select: keep focus on its twin in the picker */
-      if (moved || !doc.body.contains(b)) { var twin = doc.querySelector('#chips .chip[data-svc="' + (it.id || "") + '"]'); if (twin) twin.focus({ preventScroll: true }); }
-    });
+    b.addEventListener("click", function () { selectService(it.id); });
     return b;
   }
   function svcItem(id) {
@@ -1484,12 +1420,11 @@ const DATA = {
     box.setAttribute("aria-label", U.pickLabel);
     var ov = el("div", { "class": "pick-ov" }, box);
     chipBtn(ov, { id: null, icon: "map", tone: null, label: U.overviewChip }).classList.add("chip-ov");
-    var groups = U.pickGroups || [{ label: "", items: M.services.map(function (s) { return s.id; }) }];
-    groups.forEach(function (g, gi) {
+    U.pickGroups.forEach(function (g, gi) {
       var grp = el("div", { "class": "pick-grp" }, box);
-      if (g.label) el("p", { "class": "pick-lb", id: "pick-g" + gi }, grp, g.label);
-      var ul = el("ul", { "class": "chips", "aria-labelledby": g.label ? "pick-g" + gi : null }, grp);
-      g.items.forEach(function (id) { if (SV[id]) chipBtn(el("li", null, ul), svcItem(id)); });
+      el("p", { "class": "pick-lb", id: "pick-g" + gi }, grp, g.label);
+      var ul = el("ul", { "class": "chips", "aria-labelledby": "pick-g" + gi }, grp);
+      g.items.forEach(function (id) { chipBtn(el("li", null, ul), svcItem(id)); });
     });
   }
   function markChips() {
@@ -1712,7 +1647,6 @@ const DATA = {
     t.setAttribute("aria-label", U.toolsLabel);
     [["btn-zout", "minus", U.zoomOut, function () { zoomBy(1 / 1.4); }],
      ["btn-zin", "plus", U.zoomIn, function () { zoomBy(1.4); }],
-     ["btn-fit", "fit", U.fit, fitSelection],
      ["btn-full", "full", U.full, fullView],
      ["btn-play", "pause", U.pause, function () { setPaused(!S.paused); }]].forEach(function (b) {
       var btn = el("button", { type: "button", "class": "tool", id: b[0], "aria-label": b[2], title: b[2] }, t);
@@ -1729,9 +1663,8 @@ const DATA = {
   renderHeader();
   setupHeaderScroll();
   renderHero();
-  renderMapIntro();
+  secHead($("#map-head"), P.mapHead, "map-h");
   $("#pick-h").textContent = U.pickTitle;
-  $("#pick-p").textContent = U.pickHint;
   renderPrinciples();
   renderLayers();
   renderRoutine();
@@ -1743,7 +1676,8 @@ const DATA = {
   renderTools();
   build(false);
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fitLabels);
-  if (!RM && "IntersectionObserver" in window) svg.classList.add("pre");
+  if (!RM) svg.classList.add("pre");
+  $("#tabs").setAttribute("aria-label", U.routes);
   renderChips();
   renderLegend();
   update(false);
@@ -1771,17 +1705,13 @@ const DATA = {
     if (S.svc && mqNarrow.matches) fitSelection();
   });
 
-  if ("IntersectionObserver" in window) {
-    var introDone = false;
-    new IntersectionObserver(function (en) {
-      mapVisible = en[0].isIntersecting;
-      if (mapVisible && !introDone) {
-        introDone = true;
-        if (!RM) { build(true); update(false); }
-      }
-      if (mapVisible) resumePackets(); else haltPackets();
-    }, { threshold: 0.12 }).observe($("#map-box"));
-  }
-
-  window.__homelab = { DATA: DATA, S: S, selectService: selectService, pinNode: pinNode, impactOf: impactOf, expandRoute: expandRoute, fitSelection: fitSelection, zoomBy: zoomBy };
+  var introDone = false;
+  new IntersectionObserver(function (en) {
+    mapVisible = en[0].isIntersecting;
+    if (mapVisible && !introDone) {
+      introDone = true;
+      if (!RM) { build(true); update(false); }
+    }
+    if (mapVisible) resumePackets(); else haltPackets();
+  }, { threshold: 0.12 }).observe($("#map-box"));
 })();
