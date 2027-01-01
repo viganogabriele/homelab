@@ -10,8 +10,7 @@
 <meta name="description" content="Gabriele Viganò’s self-hosted homelab, layer by layer: an interactive map of its apps, single login, monitoring, storage and backups. Deployment details are omitted.">
 <link rel="canonical" href="https://homelab.vigab.cc/">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#080b16" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080b16">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" type="image/png" sizes="180x180">
@@ -30,9 +29,9 @@
 <meta name="twitter:description" content="Three machines, one login, sandboxed coding agents and an encrypted copy somewhere else. An interactive map of a self-hosted homelab.">
 <meta name="twitter:image" content="https://homelab.vigab.cc/og.png">
 <meta name="twitter:image:alt" content="homelab.vigab.cc: the word Homelab next to an isometric drawing of six stacked layers.">
-<link rel="stylesheet" href="/assets/site.css">
-<script src="/assets/theme.js"></script>
-<script src="/assets/app.js" defer></script>
+<link rel="stylesheet" href="/assets/site.css?v=2">
+<script src="/assets/theme.js?v=2"></script>
+<script src="/assets/app.js?v=2" defer></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -62,7 +61,6 @@
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><g fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></symbol>
-    <symbol id="i-fit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></g></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 9h3M7 9v3M17 15h-3M17 15v-3"/></g></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 12h14"/></symbol>
@@ -105,20 +103,18 @@
   <section class="section" id="map" aria-labelledby="map-h">
     <div class="wrap">
       <header class="sec-head reveal" id="map-head"></header>
-      <ol class="guide reveal" id="guide"></ol>
     </div>
     <div class="wrap wrap-wide">
       <div class="stage reveal" id="map-stage">
         <div class="picker">
           <div class="picker-h">
             <h3 id="pick-h"></h3>
-            <p id="pick-p"></p>
           </div>
           <div class="pick-body" id="chips"></div>
         </div>
         <div class="caption">
           <div class="cap-main" id="caption"></div>
-          <div class="tabs" id="tabs"></div>
+          <div class="tabs" id="tabs" role="group"></div>
         </div>
         <div class="map-box" id="map-box">
           <svg class="map" id="map-svg" role="group"></svg>

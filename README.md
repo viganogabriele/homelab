@@ -20,7 +20,7 @@ public/                  what gets deployed (the whole site)
   index.html             page shell, SEO, Open Graph and Twitter tags, icon sprite
   assets/app.js          const DATA (all copy and the map model) + rendering, vanilla JS
   assets/site.css        styles, light and dark themes, reduced motion
-  assets/theme.js        applies the saved theme before first paint
+  assets/theme.js        picks, applies and saves the theme, before first paint
   favicon.svg            abstract network mark shared with the navbar
   apple-touch-icon.png    network mark, rendered at 180x180
   og.png                 sharing image, rendered at 1200x630
@@ -40,6 +40,7 @@ All text lives in **one place**: the `const DATA = { ... }` block at the top of
 `public/assets/app.js`.
 
 - `DATA.page` holds the hero, map intro, layers, routine, principles and footer copy.
+  Section and layer numbers are computed from their order.
   `DATA.page.layers.items` feeds both the isometric drawing and the "Stack" section;
   `shape` picks what is drawn on the plate (see `SHAPES` in the rendering code).
 - `DATA.ui` holds the map interface labels.
@@ -144,8 +145,7 @@ Steps:
    Leave build and output settings empty: `vercel.json` provides them.
 3. Deploy, then open the preview URL and check the map, both themes and a phone.
 4. **Settings > Domains**: add `homelab.vigab.cc`. In the parent DNS zone create the record
-   Vercel asks for (usually a `CNAME` for `homelab`; if the zone is on Cloudflare, set it to
-   DNS only so Vercel can issue the certificate).
+   Vercel asks for (usually a `CNAME` for `homelab`).
 5. Optional: test the link preview with any Open Graph debugger.
 
 Nothing else is needed: no environment variables, no serverless functions, no analytics.
